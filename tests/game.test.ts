@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import reducer,{startGame,openAccount,runBusiness,allocateBudget,buyProduct,answerSecurity,claimGoal,resetGame} from "../src/store/slices/gameSlice.ts";
+import {restoreSave} from "../src/store/restoreSave.ts";
+import reducer,{startGame,openAccount,runBusiness,allocateBudget,beginOrder,settleOrder,answerSecurity,claimGoal,resetGame,toggleItem,savePosition} from "../src/store/slices/gameSlice.ts";
 test("complete story, wallet and XP carry across missions",()=>{
   let s=reducer(undefined,startGame({nickname:"قهرمان",avatar:"fox"}));
   s=reducer(s,runBusiness());assert.equal(s.wallet,0);
@@ -9,10 +10,40 @@ test("complete story, wallet and XP carry across missions",()=>{
   s=reducer(s,runBusiness());assert.equal(s.wallet,190);
   s=reducer(s,allocateBudget({fun:40,saving:100}));assert.equal(s.wallet,190);
   s=reducer(s,allocateBudget({fun:10,saving:100}));assert.equal(s.wallet,40);assert.equal(s.savings,100);
-  s=reducer(s,buyProduct("helmet"));assert.equal(s.wallet,10);
+  s=reducer(s,beginOrder({id:"order-1",product:"helmet",practice:false}));
+  assert.equal(s.wallet,40);
+  s=reducer(s,settleOrder("wrong-order"));assert.equal(s.wallet,40);
+  s=reducer(s,settleOrder("order-1"));assert.equal(s.wallet,10);assert.equal(s.inventory.helmet,1);
+  s=reducer(s,settleOrder("order-1"));assert.equal(s.wallet,10);assert.equal(s.inventory.helmet,1);
   s=reducer(s,answerSecurity(false));assert.equal(s.securityAttempts,1);assert.equal(s.xp,80);
   s=reducer(s,answerSecurity(true));assert.equal(s.xp,100);
   s=reducer(s,claimGoal());assert.equal(s.goalPurchased,true);assert.equal(s.savings,0);assert.equal(s.completed.length,5);
   s=reducer(s,claimGoal());assert.equal(s.savings,0);
+  assert.equal(s.inventory.bicycle,1);
+  s=reducer(s,toggleItem("bicycle"));assert.ok(s.equipped.includes("bicycle"));
+  s=reducer(s,toggleItem("bicycle"));assert.ok(!s.equipped.includes("bicycle"));
+  s=reducer(s,beginOrder({id:"practice",product:"light",practice:true}));
+  s=reducer(s,settleOrder("practice"));assert.equal(s.wallet,10);assert.equal(s.inventory.light,undefined);
+  assert.equal(s.paymentRuns,2);
   assert.equal(reducer(s,resetGame()).player,null);
+});
+
+test("position updates reject buildings and recover a completed legacy save", () => {
+  const full = reducer(undefined, startGame({ nickname: "دوچرخه‌سوار", avatar: "panda" }));
+  const point = { x: 405, y: 318 };
+  const moved = reducer(full, savePosition(point));
+  assert.deepEqual(moved.position, point);
+  assert.deepEqual(reducer(moved, savePosition({ x: 515, y: 180 })).position, point);
+
+  const legacy = restoreSave({
+    version: 1, player: full.player, wallet: 10, savings: 0, xp: 100,
+    completed: ["bank", "business", "budget", "shopping", "security"], card: true,
+    goalPurchased: true, transactions: [{ title: "چراغ دوچرخه", amount: -30, account: "wallet" }], securityAttempts: 1,
+  });
+  assert.equal(legacy?.inventory.bicycle, 1);
+  assert.equal(legacy?.inventory.light, 1);
+  assert.equal(legacy?.wallet, 10);
+  assert.equal(legacy?.xp, 100);
+  assert.deepEqual(legacy?.equipped, []);
+  assert.deepEqual(restoreSave(JSON.parse(JSON.stringify(moved)))?.position, point);
 });

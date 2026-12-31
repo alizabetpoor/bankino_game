@@ -1,3 +1,7 @@
+import type { Point } from "../game/city.ts";
+import type { ItemId } from "../game/items.ts";
+import type { Order } from "../game/payment.ts";
+
 export type MissionId = "bank" | "business" | "budget" | "shopping" | "security";
 export type Skill = "banking" | "earning" | "budgeting" | "payment" | "safety";
 export type Avatar = "fox" | "panda" | "cat" | "bear";
@@ -13,4 +17,10 @@ export interface GameState {
   goalPurchased: boolean;
   transactions: Transaction[];
   securityAttempts: number;
+  position: Point;
+  inventory: Partial<Record<ItemId, number>>;
+  equipped: ItemId[];
+  order: Order | null;
+  receipt: Order | null;
+  paymentRuns: number;
 }

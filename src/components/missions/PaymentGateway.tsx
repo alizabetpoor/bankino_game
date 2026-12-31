@@ -21,11 +21,12 @@ const hints = [
   "یه بار دیگه مبلغ و اسم فروشگاه رو نگاه کن. اگه درستن، پرداخت کن!",
 ];
 
-function Checkout({ order }: { order: Order }) {
+export function Checkout({ order, lesson }: { order: Order; lesson?: { finish: () => void; cancel: () => void } }) {
   const store = useAppStore();
   const router = useRouter();
   const nickname = useAppSelector(s => s.game.player?.nickname);
-  const runs = useAppSelector(s => s.game.paymentRuns);
+  const legacyRuns = useAppSelector(s => s.game.paymentRuns);
+  const runs = lesson ? 0 : legacyRuns;
   const [guided, setGuided] = useState(runs === 0);
   const [step, setStep] = useState(0);
   const [fields, setFields] = useState<PaymentFields>({ number: "", cvv: "", month: "", year: "", otp: "" });
@@ -90,6 +91,7 @@ function Checkout({ order }: { order: Order }) {
     }
     const failure = paymentError(fields, otp, Date.now());
     if (failure) { setError(failure); return; }
+    if (lesson) { lesson.finish(); return; }
     store.dispatch(settleOrder(order.id));
     if (store.getState().game.receipt?.id !== order.id) {
       setError("پرداخت انجام نشد. موجودی یا وضعیت سفارش رو بررسی کن.");
@@ -129,7 +131,7 @@ function Checkout({ order }: { order: Order }) {
         {error && <p className="notice warn" role="alert">{error}</p>}
         <div className={`gateway-buttons ${step === 5 && guided ? "field-current" : ""}`}>
           {(!guided || step !== 3) && <button className="primary" type="submit">{guided && step < 5 ? "گام بعد" : "پرداخت"}</button>}
-          <button className="outline" type="button" onClick={() => { store.dispatch(cancelOrder()); router.replace(orderReturn(order.product)); }}>انصراف</button>
+          <button className="outline" type="button" onClick={() => { if (lesson) { lesson.cancel(); return; } store.dispatch(cancelOrder()); router.replace(orderReturn(order.product)); }}>انصراف</button>
         </div>
       </form>
       <aside className="gateway-aside">

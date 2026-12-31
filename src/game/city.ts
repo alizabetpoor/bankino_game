@@ -7,7 +7,7 @@ export const WORLD = { w: 1520, h: 960 };
 export const SPAWN: Point = { x: 750, y: 510 };
 export const PLACES: Place[] = [
   { id: "home", name: "خانه من", icon: "⌂", color: "#e88868", x: 95, y: 91, w: 185, h: 145 },
-  { id: "bank", name: "بانک شهر", icon: "★", color: "#8773c5", x: 413, y: 79, w: 223, h: 157 },
+  { id: "bank", name: "شعبه بانکینو", icon: "★", color: "#8773c5", x: 413, y: 79, w: 223, h: 157 },
   { id: "school", name: "مدرسه مالی", icon: "✎", color: "#459b92", x: 850, y: 87, w: 209, h: 149 },
   { id: "business", name: "غرفه لیموناد", icon: "🍋", color: "#deaa47", x: 1200, y: 116, w: 195, h: 120 },
   { id: "budget", name: "خانه قلک‌ها", icon: "🐷", color: "#d47699", x: 113, y: 390, w: 205, h: 153 },

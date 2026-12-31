@@ -1,7 +1,8 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { ArrowLeft, Backpack, BookOpen, Coins, Flag, LockKeyhole, MapPin, PiggyBank, RotateCcw, Settings, Smartphone, Wallet, X } from "lucide-react";
+import Link from "next/link";
+import { ArrowLeft, Backpack, BookOpen, Coins, Flag, LockKeyhole, MapPin, PiggyBank, RotateCcw, Settings, ShieldCheck, Smartphone, Wallet, X } from "lucide-react";
 import { useAppDispatch, useAppSelector } from "@/store/hooks";
 import { changeArea, finishActivity, placeFurniture, resetGame, saveHomePosition, savePosition, startGame, tickLife, toggleItem } from "@/store/slices/gameSlice";
 import { AVATARS, GOAL_PRICE, MISSIONS } from "@/data/missions";
@@ -20,10 +21,12 @@ import MissionMap from "./MissionMap";
 import TownPreview from "./TownPreview";
 import BikeStation from "@/components/missions/BikeStation";
 import { School, Workshop } from "@/components/missions/SideActivities";
+import LearningJourney from "@/components/banking/LearningJourney";
+import { nextSkill, type Skill } from "@/game/learning";
 
 const fa = (n: number) => n.toLocaleString("fa-IR");
 type Panel = "ledger" | "inventory" | "phone" | "settings" | "reset" | "help" | "bank-life" | "atm" | "daily-shop" | "map" | "goals" | "home-objects" | "school-life";
-type DialogContent = Panel | CityTarget | { object:string } | { job:JobId };
+type DialogContent = Panel | CityTarget | { object:string } | { job:JobId } | { lesson: Skill };
 type ReturnPlace = "shopping" | "savings";
 const maxXP = MISSIONS.reduce((sum, m) => sum + m.xp, 0);
 
@@ -36,7 +39,7 @@ function Welcome() {
       <div className="welcome-form">
         <BrandLogo size={146} priority />
         <h1>ماجراجویی در شهر بانکینو</h1>
-        <p>توی شهر بگرد، سکه دربیار و با پس‌اندازت دوچرخه بخر!</p>
+        <p>به شعبه بانکینو برو و با مهتاب یه حساب تمرینی باز کن. لازم نیست اول سکه جمع کنی.</p>
         <h2>شخصیتت رو انتخاب کن</h2>
         <div className="avatar-list">{AVATARS.map(a => <button key={a.id} type="button" aria-label={a.name} aria-pressed={avatar === a.id} className={avatar === a.id ? "selected" : ""} onClick={() => setAvatar(a.id)}>{a.emoji}</button>)}</div>
         <form onSubmit={e => { e.preventDefault(); dispatch(startGame({ nickname, avatar })); }}>
@@ -99,6 +102,7 @@ function Ledger() {
 
 function Town({ returnPlace }: { returnPlace?: ReturnPlace }) {
   const game = useAppSelector(s => s.game);
+  const skill = useAppSelector(s => nextSkill(s.learning));
   const dispatch = useAppDispatch();
   const player = game.player!;
   const [panel, setPanel] = useState<DialogContent | null>(() => {
@@ -146,9 +150,10 @@ function Town({ returnPlace }: { returnPlace?: ReturnPlace }) {
   }
 
   function enterTarget(intent:Intent) {
-    if(intent.kind==="atm") {setPanel("atm");return;}
+    if(intent.kind==="atm") {setPanel(skill === "atm" ? { lesson: "atm" } : "atm");return;}
     if(intent.kind==="npc") {
       const npc=NPCS[intent.index];
+      if(intent.index===1 && skill) {setPanel({ lesson: skill });return;}
       if(npc) setPanel({id:`npc-${intent.index}`,name:npc.name,text:npc.text});
       return;
     }
@@ -156,8 +161,12 @@ function Town({ returnPlace }: { returnPlace?: ReturnPlace }) {
     const id=intent.id;
     if(id==="home") {dispatch(changeArea("home"));return;}
     if(id==="business") setPanel({job:"lemonade"});
-    else if(id==="bank") setPanel("bank-life");
+    else if(id==="bank") setPanel(skill ? { lesson: skill } : "bank-life");
+    else if(id==="shopping" && skill==="online") setPanel({ lesson: skill });
     else if(id==="shopping") setPanel("daily-shop");
+    else if((id==="savings" || id==="budget") && skill==="savings") setPanel({ lesson: skill });
+    else if(id==="security" && skill==="security") setPanel({ lesson: skill });
+    else if(id==="future" && skill==="loan") setPanel({ lesson: skill });
     else if(id==="school") setPanel("school-life");
     else {
       const p=PLACES.find(place=>place.id===id)!;
@@ -220,7 +229,7 @@ function Town({ returnPlace }: { returnPlace?: ReturnPlace }) {
   const rewardState = useRef({ wallet: game.wallet, xp: game.xp, bike: game.goalPurchased });
   const paused = panel !== null;
   const next = MISSIONS[game.completed.length];
-  const objective = next?.id ?? (game.goalPurchased ? null : "savings");
+  const objective = skill === "online" ? "shopping" : skill === "savings" ? "savings" : skill === "security" ? "security" : skill === "loan" ? "future" : skill ? "bank" : null;
   const ride = game.equipped.includes("bicycle");
   const level = Math.floor(game.xp / 20) + 1;
   const close = () => setPanel(null);
@@ -298,7 +307,7 @@ function Town({ returnPlace }: { returnPlace?: ReturnPlace }) {
       <nav className="hud-tools" aria-label="ابزار بازی">
         <button onClick={() => setPanel("inventory")} title="کوله من" aria-label="کوله من"><Backpack size={21} /></button>
         <button onClick={() => setPanel("phone")} title="گوشی مجازی" aria-label="گوشی مجازی"><Smartphone size={21} /></button>
-        <button onClick={() => setPanel("help")} title="مأموریت‌های من" aria-label="مأموریت‌های من"><Flag size={21} /></button>
+        <Link href="/learn" title="مسیر یادگیری" aria-label="مسیر یادگیری"><Flag size={21} /></Link>
         <button onClick={() => setPanel("settings")} title="تنظیمات" aria-label="تنظیمات"><Settings size={21} /></button>
       </nav>
     </header>
@@ -317,11 +326,11 @@ function Town({ returnPlace }: { returnPlace?: ReturnPlace }) {
         cancel={token=>setQueue(old=>old.filter(c=>c.token!==token))} openMode={openMode} openGoals={()=>setPanel("goals")} />}
       {!editing && <div className="life-prompt">
         {life.area==="home" ? <>
-          <button onClick={()=>setPanel("home-objects")}>🏠 وسایل خانه</button>
-          <button onClick={exitHome}>🚪 برو به شهر</button>
+          <button onClick={()=>travel(objective ?? "bank")}>برو به شعبه یا درس بعدی</button>
+          <button onClick={()=>setPanel("home-objects")}>وسایل خانه</button>
         </> : <>
-          <button onClick={()=>travel("business")}>🍋 غرفه لیموناد</button>
-          {life.parcel?<button onClick={()=>travel("school")}>📦 تحویل به مدرسه</button>:objective?<button onClick={()=>travel(objective)}>⚑ {PLACES.find(p=>p.id===objective)?.name}</button>:null}
+          {objective && <button onClick={()=>travel(objective)}>تمرین بعدی: {PLACES.find(p=>p.id===objective)?.name}</button>}
+          {life.parcel && <button onClick={()=>travel("school")}>تحویل به مدرسه</button>}
         </>}
       </div>}
       {editing&&<BuildPanel active={activeFurniture} ghost={ghost} allowed={allowed} choose={chooseFurniture}
@@ -330,7 +339,7 @@ function Town({ returnPlace }: { returnPlace?: ReturnPlace }) {
         close={()=>{setEditing(false);setGhost(null);setBuildHint(false);}}/>}
       {editing&&buildHint&&<div className="reward-toast" role="status">این جا راه رو می‌بنده. یه خانه خالی دیگه پیدا کن.</div>}
       {(feedback||reward)&&!paused&&<div className="reward-toast life-toast" role="status">{feedback||reward}</div>}
-      <div className="town-strip"><span><MapPin size={15}/> {life.area==="home"?"خانه من":"شهر بانکینو"}</span><span>{editing?"چیدمان خانه":ride&&life.area==="town"?"🚲 دوچرخه‌سواری":"جهت‌ها / WASD · تعامل با E"}</span></div>
+      <div className="town-strip"><span><ShieldCheck size={15}/> محیط تمرینی · پول واقعی نیست</span><span>{editing?"چیدمان خانه":ride&&life.area==="town"?"🚲 دوچرخه‌سواری":"جهت‌ها / WASD · تعامل با E"}</span></div>
     </section>
 
     <dialog ref={ref} className="modal town-dialog" aria-label="فضای تعامل بازی"
@@ -338,6 +347,7 @@ function Town({ returnPlace }: { returnPlace?: ReturnPlace }) {
       <div className="modal-inner">
         <button className="close-btn" type="button" aria-label="بستن" onClick={close}><X size={21} /></button>
         {panel && typeof panel === "object" && "id" in panel && building(panel)}
+        {panel && typeof panel === "object" && "lesson" in panel && <><LearningJourney key={panel.lesson} initial={panel.lesson} compact />{panel.lesson === "intro" && <button className="outline" onClick={()=>setPanel("bank-life")}>بانک بازی قدیمی</button>}</>}
         {panel && typeof panel === "object" && "job" in panel && <JobPanel key={panel.job} id={panel.job} close={close}
           oldLesson={panel.job==="lemonade"?()=>setPanel({id:"business",name:"غرفه لیموناد"}):undefined}/>}
         {panel && typeof panel === "object" && "object" in panel && (() => {
@@ -365,6 +375,8 @@ function Town({ returnPlace }: { returnPlace?: ReturnPlace }) {
         {panel === "daily-shop" && <DailyShop oldShop={()=>setPanel({id:"shopping",name:"فروشگاه"})} job={()=>setPanel({job:"retail"})}/>}
         {panel === "school-life" && <DeliveryPanel school={()=>setPanel({id:"school",name:"مدرسه مالی"})} bakery={()=>setPanel({job:"bakery"})}/>}
         {panel === "settings" && <section className="mission-content"><h2><Settings size={24} /> تنظیمات</h2>
+          <button className="outline" onClick={() => setPanel("help")}><Flag size={18} /> سرگرمی‌ها و مأموریت‌های قدیمی</button>
+          <button className="outline" onClick={() => setPanel("bank-life")}>بانک بازی قدیمی</button>
           <button className="outline" onClick={() => setPanel("ledger")}><BookOpen size={18} /> دفترچه پول</button>
           <button className="outline" onClick={() => setPanel("reset")}><RotateCcw size={18} /> شروع دوباره</button>
         </section>}

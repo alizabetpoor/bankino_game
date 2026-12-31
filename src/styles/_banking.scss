@@ -1,0 +1,76 @@
+@use "variables" as *;
+
+.bank-page { min-height: 100svh; background: #faf2df; }
+.bank-nav { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 22px; padding: 8px max(12px, calc((100% - 1200px) / 2)); background: var(--cream); border-bottom: 1px solid #dac298; }
+.bank-nav nav { display: flex; flex-wrap: wrap; gap: 3px; }
+.bank-nav a { display: inline-flex; align-items: center; justify-content: center; min-height: 42px; padding: 0 9px; color: var(--teal-dark); border-radius: 10px; text-decoration: none; font-weight: 750; }
+.bank-nav a:hover, .bank-nav a[aria-current] { background: #f4dfae; }
+.bank-nav .bank-brand { gap: 6px; padding: 0; flex: none; font-size: 20px; }
+.bank-content { width: min(100% - 28px, 1160px); margin-inline: auto; padding-block: clamp(16px, 4vw, 40px); display: grid; gap: 20px; }
+.bank-content > * { min-width: 0; }
+.bank-content h1 { font-size: clamp(28px, 5vw, 50px); }
+.bank-content h2 { font-size: clamp(20px, 3.6vw, 27px); }
+.bank-content h2 svg { vertical-align: middle; }
+.bank-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 270px), 1fr)); gap: 14px; align-items: start; }
+.bank-paper { display: grid; align-content: start; gap: 13px; min-width: 0; padding: clamp(14px, 3vw, 26px); background: var(--cream); border: 1px solid #d1b184; border-radius: 18px; box-shadow: 0 3px 0 #dfc59e; overflow-wrap: anywhere; }
+.bank-paper > :is(button, a), .bank-content > :is(button, a) { justify-self: start; }
+.bank-hero { display: grid; grid-template-columns: 1fr 1.12fr; overflow: hidden; border-radius: 23px; border: 2px solid var(--teal-dark); background: #124d5b; color: #fff3d7; box-shadow: 0 5px 0 #173843; }
+.bank-hero > div:first-child { display: grid; align-content: center; justify-items: start; gap: 16px; min-height: 320px; padding: clamp(22px, 5vw, 64px); }
+.bank-hero h1 { line-height: 1.22; font-size: clamp(36px, 6vw, 75px); }
+.bank-kicker { color: #ffe78a; font-weight: 800; }
+.bank-hero-art { min-height: 190px; background: #328589 url('/images/brand/coastal-plaza.webp') center / cover; }
+.bank-portal .bank-paper { color: var(--teal-dark); text-decoration: none; height: 100%; }
+.bank-portal .bank-paper:hover { border-color: var(--teal); }
+.bank-portal .bank-paper > svg { width: 30px; height: 30px; }
+.bank-parent-entry { display: flex; align-items: center; gap: 8px; padding-block: 6px; font-size: 13px; }
+.bank-parent-entry a, .bank-content p a { color: var(--teal-dark); }
+.bank-env { display: flex; align-items: center; flex-wrap: wrap; width: fit-content; gap: 6px; padding: 6px 12px; border-radius: 8px; background: #e2f3e9; color: #143e31; border: 1px solid #619884; font-weight: 800; }
+.demo-env { background: #fff0c0; color: #513409; border: 2px dashed #87571e; }
+.bank-balance { display: grid; gap: 4px; padding: 16px 20px; min-width: 0; color: #fff6e1; background: linear-gradient(140deg, #166a73, #124d5b); border-radius: 16px; }
+.bank-balance strong { font-size: clamp(22px, 5vw, 40px); animation: bank-update .25s ease-out both; }
+.bank-balance small { color: inherit; }
+@keyframes bank-update { from { opacity: .6; transform: translateY(3px); } to { opacity: 1; transform: none; } }
+.bank-form, .bank-ledger { display: grid; gap: 10px; min-width: 0; }
+.bank-form label { display: grid; gap: 4px; font-weight: 700; }
+.bank-form :is(input, select) { width: 100%; min-height: 44px; min-width: 0; padding: 7px 10px; border-radius: 9px; border: 1px solid #876b51; background: #fffdfa; color: var(--ink); font: inherit; }
+.bank-form > button { justify-self: start; }
+.bank-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 9px; }
+.bank-actions [aria-pressed=true] { background: #cbe4d9; }
+.bank-list { display: grid; gap: 5px; padding: 0; margin: 0; list-style: none; }
+.bank-list li { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 5px 12px; padding: 9px 10px; border-bottom: 1px solid #d6bf96; overflow-wrap: anywhere; }
+.bank-list small { display: block; }
+.bank-ticket { display: grid; justify-items: start; gap: 8px; min-width: 0; padding: 15px; background: #fffbf1; border: 1px solid #cca87d; border-block-end: 2px dashed #a3784f; border-radius: 9px; overflow-wrap: anywhere; }
+.bank-ticket progress { width: 100%; height: 17px; }
+.bank-ticket dl { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 135px), 1fr)); width: 100%; gap: 6px 12px; margin: 4px 0; }
+.bank-ticket dt { font-size: 12px; color: #57534d; }
+.bank-ticket dd { margin: 0; }
+.bank-feedback, .bank-npc { display: flex; align-items: flex-start; gap: 9px; padding: 10px 13px; border-radius: 10px; background: #e9f0df; }
+.bank-feedback[role=alert] { background: #fbdfd6; }
+.bank-feedback svg, .bank-npc svg { flex: none; margin-block-start: 2px; }
+.bank-npc { background: #e1efec; }
+.bank-compare { display: grid; grid-template-columns: 1fr 1fr; gap: 7px; }
+.bank-compare > p { background: #f8eacd; border-radius: 9px; padding: 9px; }
+.bank-atlas { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 144px), 1fr)); gap: 8px; padding: 12px; margin: 0; list-style: none; background: #ffeac1; border: 3px solid #a36b41; border-radius: 16px; }
+.bank-stop { display: grid; align-content: center; justify-items: center; gap: 2px; width: 100%; min-height: 98px; padding: 7px; background: #fff7e1; border: 1px dashed #ab6b56; border-radius: 11px; text-align: center; }
+.bank-stop[aria-pressed=true] { background: #ffdf7f; border-style: solid; }
+.bank-stop:disabled { background: #eee3cd; color: #594e40; }
+.learning-compact { width: 100%; gap: 9px; padding: 2px 0 9px; }
+.learning-compact .bank-paper { box-shadow: none; }
+.learning-journey .virtual-card { width: min(100%, 320px); }
+.bank-world .town-viewport { height: calc(100svh - 86px); min-height: 410px; }
+.bank-world .hud-tools a { display: inline-grid; place-items: center; width: 43px; min-height: 39px; color: var(--teal-dark); background: var(--cream); border: var(--line); border-radius: 11px; }
+
+@media (max-width: 640px) {
+  .bank-nav { padding: 5px 10px; gap: 2px; }
+  .bank-nav .bank-brand { width: 100%; justify-content: start; min-height: 34px; }
+  .bank-nav .bank-brand img { width: 33px; }
+  .bank-nav nav { width: 100%; }
+  .bank-nav nav a { font-size: 12px; padding: 0 7px; min-height: 36px; }
+  .bank-hero { grid-template-columns: 1fr; }
+  .bank-hero > div:first-child { min-height: 0; }
+  .bank-hero-art { min-height: 148px; }
+  .bank-world .town-viewport { height: calc(100svh - 121px); }
+  .bank-world .hud-tools a { width: 30px; min-height: 35px; }
+  .bank-world .hud-tools a svg { width: 16px; }
+  .learning-compact .bank-paper { padding: 9px; }
+}

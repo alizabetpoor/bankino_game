@@ -1,6 +1,6 @@
 import { DemoError } from "./store.ts";
 import type { createDemoStore } from "./store.ts";
-import type { DemoAction, DemoSkillId } from "./types.ts";
+import type { DemoAction, DemoCartItem, DemoSkillId } from "./types.ts";
 
 const allowedSkills: DemoSkillId[] = ["intro", "balance", "deposit", "transfer", "card", "atm", "online", "savings", "loan", "security", "management"];
 const maxBodyBytes = 4096;
@@ -70,12 +70,28 @@ async function parseAction(request: Request): Promise<DemoAction> {
     case "requestPurchase":
       keys("idempotencyKey", "itemId");
       return { action, itemId: text("itemId", id), idempotencyKey: idempotency() };
+    case "quoteCart":
+    case "requestCart": {
+      keys(...(action === "quoteCart" ? ["items"] : ["items", "termsDigest", "idempotencyKey"]));
+      if (!Array.isArray(input.items) || input.items.length < 1 || input.items.length > 8) return invalid();
+      const items: DemoCartItem[] = input.items.map((line: unknown) => {
+        if (typeof line !== "object" || line === null || Array.isArray(line) || Object.keys(line).length !== 2 ||
+            !("itemId" in line) || !("quantity" in line)) return invalid();
+        const { itemId, quantity } = line;
+        if (typeof itemId !== "string" || !id.test(itemId) || typeof quantity !== "number" ||
+            !Number.isInteger(quantity) || quantity < 1 || quantity > 5) return invalid();
+        return { itemId, quantity };
+      });
+      return action === "quoteCart" ? { action, items }
+        : { action, items, termsDigest: text("termsDigest", digest), idempotencyKey: idempotency() };
+    }
     case "requestTransfer":
       keys("idempotencyKey", "recipientId", "amount");
       return { action, recipientId: text("recipientId", id), amount: integer("amount", 300), idempotencyKey: idempotency() };
     case "approve":
     case "decline":
     case "execute":
+    case "payCart":
       keys("idempotencyKey", "requestId", "revision", "termsDigest");
       return { action, requestId: text("requestId", uuid), revision: integer("revision", 1000), termsDigest: text("termsDigest", digest), idempotencyKey: idempotency() };
     case "advanceFulfillment":
@@ -92,18 +108,29 @@ async function parseAction(request: Request): Promise<DemoAction> {
   }
 }
 
-export function createDemoHandler(getStore: () => ReturnType<typeof createDemoStore> | null, publicOrigin?: string) {
+export function createDemoHandler(getStore: () => ReturnType<typeof createDemoStore> | null, publicOrigin?: string, localOnly = false) {
   return async (request: Request) => {
     const headers = new Headers({ "Cache-Control": "private, no-store", Vary: "Cookie, Origin", "X-Content-Type-Options": "nosniff" });
     try {
-      const url = new URL(publicOrigin ?? request.url);
+      const requestUrl = new URL(request.url);
+      const url = publicOrigin ? new URL(publicOrigin) : requestUrl;
+      const isLoopback = (url: URL) => ["localhost", "127.0.0.1", "[::1]"].includes(url.hostname);
+      const host = request.headers.get("host");
+      const loopbackHost = host !== null && /^(localhost|127\.0\.0\.1|\[::1\])(?::\d{1,5})?$/i.test(host);
+      if ((localOnly && (!isLoopback(requestUrl) || !isLoopback(url))) ||
+          (!publicOrigin && isLoopback(requestUrl) && host !== null && !loopbackHost)) {
+        throw new DemoError(403, "local_only", "This demo is available only on localhost.");
+      }
+      // Next can normalize the Request URL's numeric loopback hostname to localhost.
+      const expectedOrigin = !publicOrigin && isLoopback(url) && loopbackHost
+        ? new URL(`${url.protocol}//${host}`).origin : url.origin;
       const secure = url.protocol === "https:";
-      if (!secure && (url.protocol !== "http:" || !["localhost", "127.0.0.1", "[::1]"].includes(url.hostname))) {
+      if (!secure && (url.protocol !== "http:" || !isLoopback(url))) {
         throw new DemoError(403, "secure_transport_required", "Use HTTPS or localhost for the demo.");
       }
       const origin = request.headers.get("origin");
       if (request.headers.get("sec-fetch-site") === "cross-site" ||
-        ((request.method === "POST" || origin !== null) && origin !== url.origin)) {
+        ((request.method === "POST" || origin !== null) && origin !== expectedOrigin)) {
         throw new DemoError(403, "origin_mismatch", "Only same-origin demo requests are accepted.");
       }
       const store = getStore();
@@ -117,11 +144,11 @@ export function createDemoHandler(getStore: () => ReturnType<typeof createDemoSt
       const token = tokenValue && /^[a-zA-Z0-9_-]{43}$/.test(tokenValue) ? tokenValue : undefined;
       if (request.method === "GET") return Response.json({ enabled: true, session: store.read(token) }, { headers });
       if (request.method !== "POST") throw new DemoError(405, "invalid_method", "Method not allowed.");
-      const { session, cookie } = store.act(await parseAction(request), token);
+      const { cookie, ...result } = store.act(await parseAction(request), token);
       if (cookie) {
         headers.set("Set-Cookie", `${name}=${cookie.token}; Max-Age=${cookie.maxAge}; Path=/; HttpOnly; SameSite=Strict${secure ? "; Secure" : ""}`);
       }
-      return Response.json({ enabled: true, session }, { headers });
+      return Response.json({ enabled: true, ...result }, { headers });
     } catch (error) {
       if (error instanceof DemoError) {
         if (error.status === 429) headers.set("Retry-After", "60");

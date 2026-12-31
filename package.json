@@ -3,7 +3,7 @@
   "version": "0.1.0",
   "description": "Persian financial literacy browser game",
   "scripts": {
-    "dev": "next dev --webpack",
+    "dev": "node scripts/dev.mjs",
     "build": "next build --webpack",
     "start": "next start",
     "lint": "eslint .",

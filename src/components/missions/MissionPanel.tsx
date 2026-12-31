@@ -56,7 +56,7 @@ export default function MissionPanel({ id, close, ledger }: { id: MissionId; clo
       {practice && <p className="notice">این بار تمرینه. سکه‌ها و امتیازت تغییر نمی‌کنن.</p>}
       {id === "bank" && <>
         <p>توی بانک شهر برای سکه‌هات حساب باز کن.</p>
-        <VirtualCard nickname={game.player?.nickname} />
+        <VirtualCard />
         <div className="notice"><ShieldCheck size={20} /> برای بازی فقط از همین کارت استفاده کن.</div>
         {!opened ? <button className="primary" onClick={() => setOpened(true)}>درخواست افتتاح حساب</button> : <>
           <p className="notice"><Coins size={19} /> {fa(STARTING_COINS)} سکه هدیه شروع!</p>

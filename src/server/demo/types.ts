@@ -10,7 +10,8 @@ export interface DemoCatalogItem {
   merchantId: string;
   amount: number;
   description: string;
-  category: "school" | "play" | "sports";
+  category: "school" | "play" | "sports" | "books" | "puzzles" | "art" | "technology";
+  imagePath: string;
   ageFrom: number;
   available: boolean;
 }
@@ -26,10 +27,30 @@ interface DemoAmount {
   total: number;
 }
 
-export type DemoTerms = DemoAmount & (
+export interface DemoCartItem {
+  itemId: string;
+  quantity: number;
+}
+
+export interface DemoCartLine extends DemoCartItem {
+  itemName: string;
+  merchant: string;
+  merchantId: string;
+  unitAmount: number;
+  lineAmount: number;
+}
+
+export type DemoCartTerms = DemoAmount & { kind: "purchaseCart"; items: DemoCartLine[] };
+
+export interface DemoCartQuote {
+  terms: DemoCartTerms;
+  termsDigest: string;
+}
+
+export type DemoTerms = DemoCartTerms | (DemoAmount & (
   | { kind: "purchase"; itemId: string; itemName: string; merchant: string; merchantId?: string }
   | { kind: "transfer"; recipientId: string; recipientName: string }
-);
+));
 
 export interface DemoRequest {
   id: string;
@@ -47,7 +68,7 @@ export interface DemoRequest {
 export interface DemoLedgerEntry {
   id: string;
   requestId: string | null;
-  kind: "opening" | DemoTerms["kind"];
+  kind: "opening" | "purchase" | "transfer";
   amount: number;
   balance: number;
   createdAt: number;
@@ -80,6 +101,8 @@ export interface DemoSession {
 export interface DemoResponse {
   enabled: boolean;
   session: DemoSession | null;
+  quote?: DemoCartQuote;
+  requestId?: string;
 }
 
 export interface DemoErrorResponse {
@@ -92,7 +115,9 @@ export type DemoAction =
   | { action: "start" | "logout" }
   | { action: "parentLogin"; familyCode: string; parentKey: string }
   | { action: "syncSkills"; skillIds: DemoSkillId[] }
+  | { action: "quoteCart"; items: readonly DemoCartItem[] }
+  | ({ action: "requestCart"; items: readonly DemoCartItem[]; termsDigest: string } & Idempotent)
   | ({ action: "requestPurchase"; itemId: string } & Idempotent)
   | ({ action: "requestTransfer"; recipientId: string; amount: number } & Idempotent)
-  | ({ action: "approve" | "decline" | "execute"; requestId: string; revision: number; termsDigest: string } & Idempotent)
+  | ({ action: "approve" | "decline" | "execute" | "payCart"; requestId: string; revision: number; termsDigest: string } & Idempotent)
   | ({ action: "advanceFulfillment"; requestId: string } & Idempotent);

@@ -1,7 +1,9 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { cameraTarget, distance, move, route, SPEED, walkable, WORLD } from "../src/game/city.ts";
-import { issueOtp, normalizeDigits, OTP_DURATION, paymentError, VIRTUAL_CARD } from "../src/game/payment.ts";
+import { expirationDisplay, issueOtp, normalizeDigits, OTP_DURATION, paymentError, VIRTUAL_CARD } from "../src/game/payment.ts";
+import game, { chooseCardDesign, startGame } from "../src/store/slices/gameSlice.ts";
+import { restoreSave } from "../src/store/restoreSave.ts";
 
 test("route walks around a solid building, and manual movement stops at its wall", () => {
   const start = { x: 510, y: 285 };
@@ -37,10 +39,21 @@ test("virtual card and OTP require exact values, reject expiry and replace the o
   const fields = { ...VIRTUAL_CARD, otp: first.code };
   assert.equal(normalizeDigits("۰۱٢٣ 45"), "012345");
   assert.equal(paymentError(fields, first, now + OTP_DURATION - 1), null);
+  assert.equal(expirationDisplay({ expirationMonth: "05", expirationYear: "08" }), "08 / 05");
+  assert.equal(expirationDisplay(VIRTUAL_CARD), "99 / 09");
+  assert.match(paymentError({ ...fields, expirationMonth: "99", expirationYear: "09" }, first, now)!, /ماه و سال/);
   assert.match(paymentError({ ...fields, cvv: "1234" }, first, now)!, /CVV2/);
   assert.match(paymentError(fields, first, now + OTP_DURATION)!, /تموم شد/);
   const replacement = issueOtp(now + 4, 0, first.code);
   assert.notEqual(first.code, replacement.code);
   assert.match(paymentError(fields, replacement, now + 5)!, /یکی نیست/);
   assert.equal(paymentError({ ...fields, otp: replacement.code }, replacement, now + 5), null);
+});
+
+test("the personalized card design survives an old-profile compatible restore", () => {
+  const old = game(undefined, startGame({ nickname: "سارا", avatar: "fox" }));
+  assert.equal(restoreSave(old)?.player?.nickname, "سارا");
+  const updated = game(old, chooseCardDesign("sunset"));
+  assert.deepEqual(restoreSave(JSON.parse(JSON.stringify(updated)))?.player, { nickname: "سارا", avatar: "fox", cardDesign: "sunset" });
+  assert.deepEqual(restoreSave({ ...updated, player: { ...updated.player, cardDesign: "invalid" } })?.player, old.player);
 });

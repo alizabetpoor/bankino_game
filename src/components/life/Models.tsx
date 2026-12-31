@@ -157,6 +157,7 @@ export function TownModels({ pickGround, open, onNpc, onATM, objective }: {pickG
       <Block at={[0,.85,.23]} size={[.38,.33,.06]} color="#b2d8ca" />
       <Block at={[0,.56,.25]} size={[.21,.06,.045]} color="#264a56" />
       <Sign text="دستگاه بانک" at={[0,1.47,0]} size={1.42} />
+      {objective === "atm" && <Orb at={[0,1.95,0]} size={[.14,.18,.14]} color="#ffd361" />}
     </group>
     {NPCS.map((npc,i)=><Npc key={npc.name} index={i} onClick={()=>onNpc(i)} />)}
   </group>;

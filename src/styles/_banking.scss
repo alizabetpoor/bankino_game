@@ -50,6 +50,17 @@
 .bank-npc { background: #e1efec; }
 .bank-compare { display: grid; grid-template-columns: 1fr 1fr; gap: 7px; }
 .bank-compare > p { background: #f8eacd; border-radius: 9px; padding: 9px; }
+.bank-visual-practice .bank-compare { width: 100%; }
+.visual-drop { border-style: dashed; flex-wrap: wrap; background: #e3efe7; }
+.visual-savings [draggable=true], .bank-visual-practice [draggable=true] { cursor: grab; }
+.practice-atm { position: relative; display: grid; justify-items: center; gap: 9px; width: 108px; padding: 11px; border: 3px solid #174953; border-radius: 12px; background: #65ab9f; }
+.practice-atm-screen { display: grid; place-items: center; width: 100%; height: 43px; background: #ecf6d6; color: #154840; border-radius: 6px; }
+.practice-atm-slot { width: 58px; height: 6px; border-radius: 8px; background: #122e35; }
+.practice-atm-insert, .practice-atm-print { position: absolute; inset-block-start: 61px; width: 30px; height: 27px; color: #253b48; background: #ffe59b; border-radius: 4px; }
+.practice-atm-insert { animation: atm-insert .4s ease-out both; }
+.practice-atm-print { animation: atm-print .4s ease-out both; }
+@keyframes atm-insert { from { transform: translateY(15px); } to { transform: translateY(0) scaleY(.4); } }
+@keyframes atm-print { from { clip-path: inset(0 0 100%); } to { clip-path: inset(0); } }
 .bank-atlas { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 144px), 1fr)); gap: 8px; padding: 12px; margin: 0; list-style: none; background: #ffeac1; border: 3px solid #a36b41; border-radius: 16px; }
 .bank-stop { display: grid; align-content: center; justify-items: center; gap: 2px; width: 100%; min-height: 98px; padding: 7px; background: #fff7e1; border: 1px dashed #ab6b56; border-radius: 11px; text-align: center; }
 .bank-stop[aria-pressed=true] { background: #ffdf7f; border-style: solid; }
@@ -57,6 +68,26 @@
 .learning-compact { width: 100%; gap: 9px; padding: 2px 0 9px; }
 .learning-compact .bank-paper { box-shadow: none; }
 .learning-journey .virtual-card { width: min(100%, 320px); }
+.card-widget { display: grid; gap: 12px; width: min(100%, 375px); min-width: 0; justify-self: start; }
+.card-widget .virtual-card { width: 100%; min-height: 185px; aspect-ratio: 1.6; grid-template-rows: auto auto auto 1fr auto; padding: clamp(10px, 3vw, 17px); gap: 6px; background: radial-gradient(ellipse at 10% 0%, #2f8d8d, transparent 79%), linear-gradient(140deg, #156f77, #082f48); color: #fff9de; isolation: isolate; }
+.card-widget .virtual-card[data-card-design=sunset] { background: radial-gradient(ellipse at 10% 0%, #b65140, transparent 79%), linear-gradient(140deg, #9b352f, #421c3d); }
+.card-widget .virtual-card[data-card-design=night] { background: radial-gradient(ellipse at 10% 0%, #5665a1, transparent 79%), linear-gradient(140deg, #303762, #151a3f); }
+.card-widget .virtual-card::after { z-index: -1; border-color: #fff3bb68; box-shadow: 0 0 0 12px #fff3bb1f, 0 0 0 27px #fff3bb13; }
+.card-widget .virtual-card header { display: grid; grid-template-columns: auto 1fr auto; gap: 8px; align-items: center; }
+.card-widget .virtual-card small { display: block; color: #fff6df; line-height: 1.4; }
+.card-widget .virtual-card .card-meta { justify-content: space-between; align-items: end; gap: 5px; }
+.card-widget .virtual-card .card-holder { min-width: 0; max-width: 65%; overflow-wrap: anywhere; }
+.card-number, .card-widget bdi[dir=ltr] { unicode-bidi: isolate; font-family: ui-monospace, monospace; white-space: nowrap; }
+.card-number { text-align: center; font-weight: 800; letter-spacing: .065em; font-size: clamp(12px, 3.9vw, 21px); }
+.bank-card-chip { width: 35px; height: 26px; border: 1px solid #7b5a26; border-radius: 7px; background: linear-gradient(90deg, transparent 30%, #9e7637 31% 33%, transparent 34% 67%, #9e7637 68% 70%, transparent 71%), repeating-linear-gradient(0deg, transparent 0 7px, #ae8546 8px 9px), linear-gradient(145deg, #fff3b3, #c69248); }
+.card-spot { display: inline-flex; justify-content: center; padding: 4px 7px; border: 1px solid #fff4c896; border-radius: 7px; background: #182b4588; color: inherit; }
+.card-spot:hover, .card-spot[aria-pressed=true] { background: #182b45; border-color: #fff4c8; }
+.card-spot:focus-visible { outline-color: #fff4c8; }
+.card-tools { display: grid; gap: 7px; }
+.card-widget .virtual-card[data-card-back] { grid-template-rows: auto 1fr auto; animation: card-flip .35s ease-out; }
+.card-stripe { height: 38px; background: #142934; border-radius: 5px; }
+@keyframes card-flip { from { transform: perspective(500px) rotateY(-80deg); } to { transform: none; } }
+.gateway-aside .card-number { font-size: clamp(11px, 3.4vw, 18px); }
 .bank-world .town-viewport { height: calc(100svh - 86px); min-height: 410px; }
 .bank-world .hud-tools a { display: inline-grid; place-items: center; width: 43px; min-height: 39px; color: var(--teal-dark); background: var(--cream); border: var(--line); border-radius: 11px; }
 

@@ -1,7 +1,7 @@
 import { createHash, randomBytes, randomUUID, timingSafeEqual } from "node:crypto";
 import { DatabaseSync } from "node:sqlite";
 import type {
-  DemoAction, DemoAuditAction, DemoAuditEntry, DemoCatalogItem, DemoFulfillmentStatus,
+  DemoAction, DemoAuditAction, DemoAuditEntry, DemoCartItem, DemoCartQuote, DemoCartTerms, DemoCatalogItem, DemoFulfillmentStatus,
   DemoLedgerEntry, DemoRecipient, DemoRequest, DemoRole, DemoSession, DemoSkillId, DemoTerms,
 } from "./types.ts";
 
@@ -11,11 +11,16 @@ const transferFee = 2;
 const requestLifetime = 30 * minute;
 const childLifetime = 24 * 60 * minute;
 const parentLifetime = 2 * 60 * minute;
+const requestRevision = 1;
 
-const catalog: DemoCatalogItem[] = [
-  { id: "notebook", name: "دفتر ستاره‌ای", merchant: "فروشگاه خیالی کاغذرنگی", merchantId: "paper", amount: 35, description: "دفتر خط‌دار برای یادداشت‌های مدرسه.", category: "school", ageFrom: 8, available: true },
-  { id: "kite", name: "بادبادک رنگی", merchant: "فروشگاه خیالی آسمان", merchantId: "sky", amount: 70, description: "بادبادک سبک برای بازی در فضای باز، همراه بزرگسال.", category: "play", ageFrom: 9, available: true },
-  { id: "helmet", name: "کلاه دوچرخه", merchant: "فروشگاه خیالی چرخک", merchantId: "wheel", amount: 120, description: "نمونه خیالی کلاه دوچرخه برای تمرین خرید لوازم ورزشی.", category: "sports", ageFrom: 9, available: true },
+const demoCatalog: DemoCatalogItem[] = [
+  { id: "notebook", name: "دفتر ستاره‌ای", merchant: "فروشگاه خیالی کاغذرنگی", merchantId: "paper", amount: 35, description: "دفتر خط‌دار برای یادداشت‌های مدرسه.", category: "school", imagePath: "/images/marketplace/notebook.svg", ageFrom: 8, available: true },
+  { id: "kite", name: "بادبادک رنگی", merchant: "فروشگاه خیالی آسمان", merchantId: "sky", amount: 70, description: "بادبادک سبک برای بازی در فضای باز، همراه بزرگسال.", category: "play", imagePath: "/images/marketplace/kite.svg", ageFrom: 9, available: true },
+  { id: "helmet", name: "کلاه دوچرخه", merchant: "فروشگاه خیالی چرخک", merchantId: "wheel", amount: 120, description: "نمونه خیالی کلاه دوچرخه برای تمرین خرید لوازم ورزشی.", category: "sports", imagePath: "/images/marketplace/helmet.svg", ageFrom: 9, available: true },
+  { id: "book", name: "کتاب قصه‌های شهر", merchant: "کتاب‌فروشی خیالی برگ", merchantId: "leaf", amount: 50, description: "چند قصه کوتاه درباره بچه‌های شهر بانکینو.", category: "books", imagePath: "/images/marketplace/book.svg", ageFrom: 8, available: true },
+  { id: "puzzle", name: "پازل شهر", merchant: "فروشگاه خیالی تکه‌ها", merchantId: "pieces", amount: 65, description: "تکه‌های پازل را بچین تا نقشه شهر کامل شود.", category: "puzzles", imagePath: "/images/marketplace/puzzle.svg", ageFrom: 8, available: true },
+  { id: "paint", name: "آبرنگ کوچک", merchant: "فروشگاه خیالی کاغذرنگی", merchantId: "paper", amount: 60, description: "یک جعبه کوچک رنگ برای نقاشی و کاردستی.", category: "art", imagePath: "/images/marketplace/paint.svg", ageFrom: 8, available: true },
+  { id: "stand", name: "پایه تبلت رنگی", merchant: "فروشگاه خیالی ابزارک", merchantId: "gadgets", amount: 55, description: "پایه بدون باتری برای گذاشتن تبلت روی میز درس.", category: "technology", imagePath: "/images/marketplace/stand.svg", ageFrom: 9, available: true },
 ];
 const recipients: DemoRecipient[] = [
   { id: "classmate", name: "دوست خیالی کلاس" },
@@ -23,6 +28,7 @@ const recipients: DemoRecipient[] = [
 ];
 
 const hash = (value: string) => createHash("sha256").update(value).digest("hex");
+const digestTerms = (termsJson: string, revision = requestRevision) => hash(`${revision}:${termsJson}`);
 
 export class DemoError extends Error {
   readonly status: number;
@@ -38,9 +44,23 @@ export class DemoError extends Error {
 interface Actor { familyId: string; role: DemoRole }
 interface StoredRequest extends Omit<DemoRequest, "terms"> { termsJson: string }
 interface SessionCookie { token: string; maxAge: number }
-type ActionResult = { session: DemoSession | null; cookie?: SessionCookie };
+type ActionResult = { session: DemoSession | null; cookie?: SessionCookie; quote?: DemoCartQuote; requestId?: string };
 
-export function createDemoStore(path: string, parentKey: string, clock = Date.now) {
+function canonicalCart(items: readonly DemoCartItem[]): DemoCartItem[] {
+  const invalid = () => new DemoError(400, "invalid_input", "Use 1 to 8 cart lines and at most 5 units per item.");
+  if (items.length < 1 || items.length > 8) throw invalid();
+  const quantities = new Map<string, number>();
+  for (const { itemId, quantity } of items) {
+    if (typeof itemId !== "string" || !/^[a-zA-Z0-9_-]{1,64}$/.test(itemId) || !Number.isInteger(quantity) || quantity < 1) throw invalid();
+    const total = (quantities.get(itemId) ?? 0) + quantity;
+    if (total > 5) throw invalid();
+    quantities.set(itemId, total);
+  }
+  return [...quantities.entries()].sort(([left], [right]) => left < right ? -1 : left > right ? 1 : 0)
+    .map(([itemId, quantity]) => ({ itemId, quantity }));
+}
+
+export function createDemoStore(path: string, parentKey: string, clock = Date.now, catalog = demoCatalog) {
   const db = new DatabaseSync(path);
   const parentDigest = Buffer.from(hash(parentKey), "hex");
   db.exec(`
@@ -80,6 +100,10 @@ export function createDemoStore(path: string, parentKey: string, clock = Date.no
     CREATE TABLE IF NOT EXISTS idempotency (
       family_id TEXT NOT NULL REFERENCES families(id), role TEXT NOT NULL, key_hash TEXT NOT NULL,
       fingerprint TEXT NOT NULL, PRIMARY KEY(family_id, role, key_hash)
+    ) STRICT;
+    CREATE TABLE IF NOT EXISTS cart_submissions (
+      family_id TEXT NOT NULL, role TEXT NOT NULL, key_hash TEXT NOT NULL, request_id TEXT NOT NULL UNIQUE REFERENCES requests(id),
+      PRIMARY KEY(family_id, role, key_hash), FOREIGN KEY(family_id, role, key_hash) REFERENCES idempotency(family_id, role, key_hash)
     ) STRICT;
     CREATE TABLE IF NOT EXISTS rate_limits (
       scope TEXT PRIMARY KEY, bucket INTEGER NOT NULL, hits INTEGER NOT NULL
@@ -173,20 +197,40 @@ export function createDemoStore(path: string, parentKey: string, clock = Date.no
     }, "DEFERRED");
   }
 
+  function priceCart(cart: readonly DemoCartItem[], errorCode: "quote_changed" | "catalog_changed" | "unknown_item"): DemoCartTerms {
+    const items = cart.map(({ itemId, quantity }) => {
+      const item = catalog.find(({ id }) => id === itemId);
+      if (!item?.available) {
+        throw new DemoError(errorCode === "unknown_item" ? 404 : 409, errorCode, "A cart item is no longer available.");
+      }
+      return { itemId, itemName: item.name, merchant: item.merchant, merchantId: item.merchantId, quantity,
+        unitAmount: item.amount, lineAmount: quantity * item.amount };
+    });
+    const amount = items.reduce((total, item) => total + item.lineAmount, 0);
+    return { kind: "purchaseCart", items, amount, fee: 0, total: amount };
+  }
+
   function createRequest(actor: Actor, terms: DemoTerms, now: number) {
     const count = db.prepare("SELECT count(*) AS count FROM requests WHERE family_id = ?")
       .get(actor.familyId) as { count: number };
     if (count.count >= 100) throw new DemoError(409, "request_limit", "This demo family has reached its request limit.");
     const termsJson = JSON.stringify(terms);
-    const revision = 1;
     const id = randomUUID();
-    const termsDigest = hash(`${revision}:${termsJson}`);
+    const termsDigest = digestTerms(termsJson);
     db.prepare(`INSERT INTO requests (id, family_id, revision, terms_digest, terms_json, status, created_at, expires_at)
-      VALUES (?, ?, ?, ?, ?, 'pending', ?, ?)`).run(id, actor.familyId, revision, termsDigest, termsJson, now, now + requestLifetime);
+      VALUES (?, ?, ?, ?, ?, 'pending', ?, ?)`).run(id, actor.familyId, requestRevision, termsDigest, termsJson, now, now + requestLifetime);
     audit(actor.familyId, actor.role, "requested", now, id);
+    return id;
   }
 
   function mutate(actor: Actor, action: Extract<DemoAction, { idempotencyKey: string }>, now: number) {
+    if (action.action === "requestCart") {
+      const terms = priceCart(action.items, "quote_changed");
+      if (action.termsDigest !== digestTerms(JSON.stringify(terms))) {
+        throw new DemoError(409, "quote_changed", "Cart details changed; review a new quote.");
+      }
+      return createRequest(actor, terms, now);
+    }
     if (action.action === "requestPurchase") {
       const item = catalog.find(({ id }) => id === action.itemId);
       if (!item?.available) throw new DemoError(404, "unknown_item", "Fictional catalog item not available.");
@@ -230,6 +274,10 @@ export function createDemoStore(path: string, parentKey: string, clock = Date.no
     }
     if (row.status !== "approved") throw new DemoError(409, "invalid_state", "Execution requires an approved request.");
     const terms = JSON.parse(row.termsJson) as DemoTerms;
+    if (action.action === "payCart" && terms.kind !== "purchaseCart") {
+      throw new DemoError(409, "invalid_state", "This action only pays an approved cart.");
+    }
+    const kind = terms.kind === "transfer" ? "transfer" : "purchase";
     if (terms.kind === "purchase") {
       const item = catalog.find(({ id }) => id === terms.itemId);
       if (!item?.available || item.amount !== terms.amount || item.name !== terms.itemName ||
@@ -237,13 +285,19 @@ export function createDemoStore(path: string, parentKey: string, clock = Date.no
         throw new DemoError(409, "catalog_changed", "Catalog details changed; create a new request.");
       }
     }
+    if (terms.kind === "purchaseCart") {
+      const liveTerms = priceCart(terms.items, "catalog_changed");
+      if (row.termsDigest !== digestTerms(JSON.stringify(liveTerms), row.revision)) {
+        throw new DemoError(409, "catalog_changed", "Catalog details changed; create a new request.");
+      }
+    }
     const account = db.prepare("UPDATE families SET balance = balance - ? WHERE id = ? AND balance >= ? RETURNING balance")
       .get(terms.total, actor.familyId, terms.total) as { balance: number } | undefined;
     if (!account) throw new DemoError(409, "insufficient_funds", "The demo account has insufficient funds.");
     db.prepare("INSERT INTO ledger VALUES (?, ?, ?, ?, ?, ?, ?)")
-      .run(randomUUID(), actor.familyId, row.id, terms.kind, -terms.total, account.balance, now);
+      .run(randomUUID(), actor.familyId, row.id, kind, -terms.total, account.balance, now);
     db.prepare("UPDATE requests SET status = 'executed', executed_at = ?, fulfillment_status = ? WHERE id = ?")
-      .run(now, terms.kind === "purchase" ? "processing" : null, row.id);
+      .run(now, kind === "purchase" ? "processing" : null, row.id);
     audit(actor.familyId, actor.role, "executed", now, row.id);
   }
 
@@ -284,7 +338,8 @@ export function createDemoStore(path: string, parentKey: string, clock = Date.no
       return { session: null, cookie: { token: "", maxAge: 0 } };
     }
 
-    const expectedRole = action.action === "requestPurchase" || action.action === "requestTransfer" || action.action === "syncSkills"
+    const expectedRole = action.action === "quoteCart" || action.action === "requestCart" || action.action === "payCart" ||
+      action.action === "requestPurchase" || action.action === "requestTransfer" || action.action === "syncSkills"
       ? "child" : "parent";
     const actor = findActor(token, now);
     if (!actor) throw new DemoError(401, "session_required", "A demo session is required.");
@@ -294,13 +349,19 @@ export function createDemoStore(path: string, parentKey: string, clock = Date.no
       const active = findActor(token, now);
       if (!active) throw new DemoError(401, "session_required", "A demo session is required.");
       expire(active.familyId, now);
+      if (action.action === "quoteCart") {
+        const terms = priceCart(canonicalCart(action.items), "unknown_item");
+        return { session: snapshot(active), quote: { terms, termsDigest: digestTerms(JSON.stringify(terms)) } };
+      }
+      let requestId: string | undefined;
       if (action.action === "syncSkills") {
         const skills = JSON.stringify(action.skillIds);
         const change = db.prepare("UPDATE families SET skill_ids = ? WHERE id = ? AND skill_ids != ?")
           .run(skills, active.familyId, skills);
         if (change.changes) audit(active.familyId, active.role, "skills_synced", now);
       } else if ("idempotencyKey" in action) {
-        const { idempotencyKey, ...payload } = action;
+        const normalized = action.action === "requestCart" ? { ...action, items: canonicalCart(action.items) } : action;
+        const { idempotencyKey, ...payload } = normalized;
         const keyHash = hash(idempotencyKey);
         const fingerprint = hash(JSON.stringify(payload));
         const prev = db.prepare("SELECT fingerprint FROM idempotency WHERE family_id = ? AND role = ? AND key_hash = ?")
@@ -312,17 +373,21 @@ export function createDemoStore(path: string, parentKey: string, clock = Date.no
           // Keep expiry/audit writes even when the requested transition is rejected.
           db.exec("SAVEPOINT transition");
           try {
-            mutate(active, action, now);
+            requestId = mutate(active, normalized, now);
             db.prepare("INSERT INTO idempotency VALUES (?, ?, ?, ?)").run(active.familyId, active.role, keyHash, fingerprint);
+            if (requestId) db.prepare("INSERT INTO cart_submissions VALUES (?, ?, ?, ?)").run(active.familyId, active.role, keyHash, requestId);
           } catch (error) {
             if (!(error instanceof DemoError)) throw error;
             db.exec("ROLLBACK TO transition; RELEASE transition");
             return error;
           }
           db.exec("RELEASE transition");
+        } else if (action.action === "requestCart") {
+          requestId = (db.prepare("SELECT request_id AS requestId FROM cart_submissions WHERE family_id = ? AND role = ? AND key_hash = ?")
+            .get(active.familyId, active.role, keyHash) as { requestId: string }).requestId;
         }
       }
-      return { session: snapshot(active) };
+      return { session: snapshot(active), requestId };
     });
     if (result instanceof DemoError) throw result;
     return result;

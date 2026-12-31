@@ -103,6 +103,8 @@ function Ledger() {
 function Town({ returnPlace }: { returnPlace?: ReturnPlace }) {
   const game = useAppSelector(s => s.game);
   const skill = useAppSelector(s => nextSkill(s.learning));
+  const transferScene = useAppSelector(s => s.learning.story.progress.transfer?.scene);
+  const sentToMina = useAppSelector(s => s.learning.completed.includes("transfer"));
   const dispatch = useAppDispatch();
   const player = game.player!;
   const [panel, setPanel] = useState<DialogContent | null>(() => {
@@ -125,16 +127,21 @@ function Town({ returnPlace }: { returnPlace?: ReturnPlace }) {
     return {token:++counter.current,intent,label,icon};
   }
 
-  function travel(id: PlaceId) {
+  function goTo(destination: Command) {
     setPanel(null);
     setEditing(false);
     setGhost(null);
     if(speed===0) setSpeed(1);
-    if(id==="home"&&life.area==="home") {setPanel("home-objects");return;}
-    const place=PLACES.find(p=>p.id===id)!;
-    const destination=command({kind:"place",id},place.name,place.icon);
     setQueue(life.area==="home"?[command({kind:"exit"},"خروج از خانه","🚪"),destination]:[destination]);
   }
+
+  function travel(id: PlaceId, legacy = false) {
+    if(id==="home"&&life.area==="home") {setPanel("home-objects");return;}
+    const place=PLACES.find(p=>p.id===id)!;
+    goTo({...command({kind:"place",id},place.name,place.icon),legacy});
+  }
+
+  const goToATM = () => goTo(command({kind:"atm"},"دستگاه خودپرداز","🏦"));
 
   function queueActivity(id:keyof typeof ACTIVITIES,furniture?:string) {
     const activity=ACTIVITIES[id];
@@ -149,17 +156,19 @@ function Town({ returnPlace }: { returnPlace?: ReturnPlace }) {
     setQueue([command({kind:"exit"},"خروج از خانه","🚪")]);
   }
 
-  function enterTarget(intent:Intent) {
+  function enterTarget(intent:Intent, legacy = false) {
     if(intent.kind==="atm") {setPanel(skill === "atm" ? { lesson: "atm" } : "atm");return;}
     if(intent.kind==="npc") {
       const npc=NPCS[intent.index];
       if(intent.index===1 && skill) {setPanel({ lesson: skill });return;}
+      if(intent.index===0 && sentToMina) {setPanel({id:"npc-0",name:"مینا، دوستت در شهر",text:"ممنون! قبل از فرستادن، اسم و مبلغ رو چک کردی و سکه‌های تمرینی به مقصد درست رسیدن."});return;}
       if(npc) setPanel({id:`npc-${intent.index}`,name:npc.name,text:npc.text});
       return;
     }
     if(intent.kind!=="place") return;
     const id=intent.id;
     if(id==="home") {dispatch(changeArea("home"));return;}
+    if(legacy) {setPanel({id,name:PLACES.find(place=>place.id===id)!.name});return;}
     if(id==="business") setPanel({job:"lemonade"});
     else if(id==="bank") setPanel(skill ? { lesson: skill } : "bank-life");
     else if(id==="shopping" && skill==="online") setPanel({ lesson: skill });
@@ -187,7 +196,7 @@ function Town({ returnPlace }: { returnPlace?: ReturnPlace }) {
       else if(id==="breakfast") setFeedback("صبحانه آماده شد! نوار سیری رو نگاه کن.");
       else if(id==="sleep") setFeedback("با خواب کافی، انرژی‌ات برگشت.");
       else setFeedback(`${ACTIVITIES[id].icon} انجام شد!`);
-    } else enterTarget(action.intent);
+    } else enterTarget(action.intent, action.legacy);
   }
 
   function chooseFurniture(kind:FurnitureId,uid?:string) {
@@ -315,21 +324,21 @@ function Town({ returnPlace }: { returnPlace?: ReturnPlace }) {
       <LifeWorld key={life.area} life={life} start={life.area==="home"?life.homePosition:game.position}
         avatar={player.avatar} outfit={OUTFITS[life.outfit]} bike={ride} helmet={game.equipped.includes("helmet")} light={game.equipped.includes("light")}
         kite={game.equipped.includes("kite")} carried={game.delivery==="carrying"||life.parcel}
-        suspended={paused} editing={editing} speed={speed} objective={objective} queue={queue}
+        suspended={paused} editing={editing} speed={speed} objective={skill === "atm" ? "atm" : objective} queue={queue}
         selected={ghost?.uid??null} ghost={ghost} allowed={allowed}
         save={p=>dispatch(life.area==="home"?saveHomePosition(p):savePosition(p))}
         done={finishWorld} clearQueue={()=>setQueue([])} onPlace={travel}
         onNpc={index=>setQueue([command({kind:"npc",index},NPCS[index].name,"💬")])}
-        onATM={()=>setQueue([command({kind:"atm"},"دستگاه بانک","🏦")])}
+        onATM={goToATM}
         onExit={exitHome} onObject={selectObject} onGrid={grid} onNearInteraction={enterTarget}/>
       {!editing && <LifeHUD life={life} speed={speed} setSpeed={setSpeed} queue={queue}
         cancel={token=>setQueue(old=>old.filter(c=>c.token!==token))} openMode={openMode} openGoals={()=>setPanel("goals")} />}
       {!editing && <div className="life-prompt">
         {life.area==="home" ? <>
-          <button onClick={()=>travel(objective ?? "bank")}>برو به شعبه یا درس بعدی</button>
+          <button onClick={skill === "atm" ? goToATM : ()=>travel(objective ?? "bank")}>{skill === "atm" ? "برو به دستگاه خودپرداز" : "برو به شعبه یا درس بعدی"}</button>
           <button onClick={()=>setPanel("home-objects")}>وسایل خانه</button>
         </> : <>
-          {objective && <button onClick={()=>travel(objective)}>تمرین بعدی: {PLACES.find(p=>p.id===objective)?.name}</button>}
+          {objective && <button onClick={skill === "atm" ? goToATM : ()=>travel(objective)}>{skill === "transfer" && (transferScene === "wrongRecipient" || transferScene === "wrongAmount") ? "اصلاح انتقال در شعبه" : `تمرین بعدی: ${skill === "atm" ? "دستگاه خودپرداز" : PLACES.find(p=>p.id===objective)?.name}`}</button>}
           {life.parcel && <button onClick={()=>travel("school")}>تحویل به مدرسه</button>}
         </>}
       </div>}
@@ -367,9 +376,9 @@ function Town({ returnPlace }: { returnPlace?: ReturnPlace }) {
         </section>}
         {panel === "inventory" && <Inventory />}
         {panel === "ledger" && <Ledger />}
-        {panel === "help" && <MissionMap travel={travel} />}
+        {panel === "help" && <MissionMap travel={id=>travel(id,true)} />}
         {panel === "map" && <LifeMap position={game.position} objective={objective} travel={travel} close={close}/>}
-        {panel === "phone" && <LifePhone bank={()=>travel("bank")} oldShop={()=>travel("shopping")}/>}
+        {panel === "phone" && <LifePhone bank={()=>travel("bank")} oldShop={()=>travel("shopping",true)}/>}
         {panel === "goals" && <GoalPanel />}
         {(panel === "bank-life" || panel==="atm") && <BankLife express={panel==="atm"} ledger={()=>setPanel("ledger")} lesson={()=>setPanel({id:"bank",name:"بانک شهر"})}/>}
         {panel === "daily-shop" && <DailyShop oldShop={()=>setPanel({id:"shopping",name:"فروشگاه"})} job={()=>setPanel({job:"retail"})}/>}

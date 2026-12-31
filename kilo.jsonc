@@ -2,6 +2,16 @@
   "$schema": "https://app.kilo.ai/config.json",
   "instructions": ["AGENT_HANDOFF.md"],
   "model": "avalai/gpt-6.2-sol",
+  "permission": {
+    "edit": {
+      "*": "allow",
+      "*.env.avalai-key": "ask"
+    },
+    "bash": {
+      "*": "allow",
+      "*.env.avalai-key*": "ask"
+    }
+  },
   "provider": {
     "avalai": {
       "npm": "@ai-sdk/openai-compatible",

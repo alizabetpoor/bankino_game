@@ -21,21 +21,21 @@ const hints = [
   "یه بار دیگه مبلغ و اسم فروشگاه رو نگاه کن. اگه درستن، پرداخت کن!",
 ];
 
-export function Checkout({ order, lesson }: { order: Order; lesson?: { finish: () => void; cancel: () => void } }) {
+export function Checkout({ order, lesson }: { order: Order; lesson?: { product?: { name: string; purchasePrice: number; merchant?: string }; finish: () => void; cancel: () => void } }) {
   const store = useAppStore();
   const router = useRouter();
-  const nickname = useAppSelector(s => s.game.player?.nickname);
   const legacyRuns = useAppSelector(s => s.game.paymentRuns);
   const runs = lesson ? 0 : legacyRuns;
   const [guided, setGuided] = useState(runs === 0);
   const [step, setStep] = useState(0);
-  const [fields, setFields] = useState<PaymentFields>({ number: "", cvv: "", month: "", year: "", otp: "" });
+  const [fields, setFields] = useState<PaymentFields>({ number: "", cvv: "", expirationMonth: "", expirationYear: "", otp: "" });
   const [otp, setOtp] = useState<Otp | null>(null);
   const [seconds, setSeconds] = useState(0);
   const [phone, setPhone] = useState(false);
   const [error, setError] = useState("");
   const focusArea = useRef<HTMLFormElement>(null);
-  const product = order.product === "lamp" ? {name:FURNITURE.lamp.label, purchasePrice:FURNITURE.lamp.price} : ITEMS[order.product];
+  const product = lesson?.product ?? (order.product === "lamp" ? {name:FURNITURE.lamp.label, purchasePrice:FURNITURE.lamp.price} : ITEMS[order.product]);
+  const merchant = lesson?.product?.merchant ?? SHOP;
 
   useEffect(() => {
     if (!otp) return;
@@ -64,7 +64,7 @@ export function Checkout({ order, lesson }: { order: Order; lesson?: { finish: (
       return;
     }
     const first = fields.number !== VIRTUAL_CARD.number ? 0 : fields.cvv !== VIRTUAL_CARD.cvv ? 1 :
-      fields.month !== VIRTUAL_CARD.month || fields.year !== VIRTUAL_CARD.year ? 2 : otp ? 4 : 3;
+      fields.expirationMonth !== VIRTUAL_CARD.expirationMonth || fields.expirationYear !== VIRTUAL_CARD.expirationYear ? 2 : otp ? 4 : 3;
     setStep(first);
     setGuided(true);
     setError("");
@@ -77,7 +77,7 @@ export function Checkout({ order, lesson }: { order: Order; lesson?: { finish: (
       const invalid = [
         fields.number !== VIRTUAL_CARD.number,
         fields.cvv !== VIRTUAL_CARD.cvv,
-        fields.month !== VIRTUAL_CARD.month || fields.year !== VIRTUAL_CARD.year,
+        fields.expirationMonth !== VIRTUAL_CARD.expirationMonth || fields.expirationYear !== VIRTUAL_CARD.expirationYear,
         false,
         !otp || Date.now() >= otp.expiresAt || fields.otp !== otp.code,
       ][step];
@@ -101,13 +101,21 @@ export function Checkout({ order, lesson }: { order: Order; lesson?: { finish: (
   function field(key: keyof PaymentFields, label: string, digits: number) {
     return <label htmlFor={key}>{label}<input id={key} type="text" dir="ltr" inputMode="numeric"
       autoComplete="off" spellCheck={false} value={fields[key]} maxLength={digits}
+      onPaste={e => {
+        const input = e.currentTarget;
+        const pasted = normalizeDigits(e.clipboardData.getData("text"));
+        e.preventDefault();
+        const value = (input.value.slice(0, input.selectionStart ?? 0) + pasted + input.value.slice(input.selectionEnd ?? input.value.length)).slice(0, digits);
+        setFields(previous => ({ ...previous, [key]: value }));
+      }}
       onChange={e => setFields({ ...fields, [key]: normalizeDigits(e.target.value).slice(0, digits) })} /></label>;
   }
   const current = (index: number) => guided ? step === index ? "field-current" : "field-muted" : "";
 
   return <>
     <div className="gateway-summary">
-      <div><small>فروشگاه</small><b>{SHOP}</b></div>
+      <div><small>فروشگاه</small><b>{merchant}</b></div>
+      {lesson?.product && <div><small>کالا</small><b>{product.name}</b></div>}
       <div><small>{order.product === "bicycle" ? "مبلغ سفارش از قلک" : "مبلغ سفارش"}</small><b>{fa(product.purchasePrice)} سکه</b></div>
       <button className="outline" type="button" onClick={enableGuide} aria-pressed={guided} disabled={guided && runs === 0}><HelpCircle size={18} /> راهنما</button>
     </div>
@@ -118,7 +126,7 @@ export function Checkout({ order, lesson }: { order: Order; lesson?: { finish: (
         <fieldset disabled={guided && step !== 0} className={current(0)}>{field("number", "شماره کارت مجازی", 16)}</fieldset>
         <fieldset disabled={guided && step !== 1} className={current(1)}>{field("cvv", "CVV2", 4)}</fieldset>
         <fieldset disabled={guided && step !== 2} className={`date-fields ${current(2)}`}>
-          {field("month", "ماه انقضا", 2)}{field("year", "سال انقضا", 2)}
+          {field("expirationMonth", "ماه انقضا", 2)}{field("expirationYear", "سال انقضا", 2)}
         </fieldset>
         <fieldset className={current(3)} disabled={guided && step !== 3 && step !== 4 && step !== 5}>
           <button type="button" className="outline" onClick={requestCode}>{otp ? "دریافت رمز جدید" : "دریافت رمز پویا"}</button>
@@ -135,12 +143,12 @@ export function Checkout({ order, lesson }: { order: Order; lesson?: { finish: (
         </div>
       </form>
       <aside className="gateway-aside">
-        <VirtualCard nickname={nickname} />
+        <VirtualCard />
         {phone && otp && <div className="otp-phone">
           <div className="phone-top"><b><Smartphone size={18} /> گوشی بازی</b><button type="button" onClick={() => setPhone(false)} aria-label="بستن گوشی">×</button></div>
           <div className="otp-message"><small>پیامک آموزشی بانکینو</small>
-            <p>{SHOP} · {fa(product.purchasePrice)} سکه</p>
-            <strong dir="ltr" aria-label="کد پیامک">{otp.code}</strong>
+            <p>{merchant} · {fa(product.purchasePrice)} سکه</p>
+            <strong dir="ltr" aria-label="کد پیامک"><bdi dir="ltr">{otp.code}</bdi></strong>
             <p>{seconds ? `زمان باقی‌مانده: ${fa(seconds)} ثانیه` : "این رمز منقضی شده."}</p>
             <small>این رمز فقط برای توئه. به هیچ‌کس نده.</small>
           </div>

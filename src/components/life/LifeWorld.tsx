@@ -12,12 +12,12 @@ import { HomeModels, npcAt, PlayerModel, SCALE, TownModels, type Pose } from "./
 const KEYS: Record<string,Point> = { arrowup:{x:0,y:-1}, w:{x:0,y:-1}, arrowdown:{x:0,y:1}, s:{x:0,y:1}, arrowleft:{x:-1,y:0}, a:{x:-1,y:0}, arrowright:{x:1,y:0}, d:{x:1,y:0} };
 const PAD = [["arrowup","بالا",ArrowUp],["arrowleft","چپ",ArrowLeft],["arrowdown","پایین",ArrowDown],["arrowright","راست",ArrowRight]] as const;
 export type Intent = { kind:"place"; id:PlaceId } | {kind:"npc";index:number} | {kind:"exit"} | {kind:"atm"} | {kind:"activity";id:ActivityId;furniture?:string};
-export type Command = { token:number; label:string; icon:string; intent:Intent };
+export type Command = { token:number; label:string; icon:string; intent:Intent; legacy?: boolean };
 type CameraRig = { angle:number; zoom:number; follow:boolean; center:Point; base:number };
 
 type Props = {
   life:LifeState; start:Point; avatar:Avatar; outfit:string; bike:boolean; helmet:boolean; light:boolean; kite:boolean; carried:boolean;
-  suspended:boolean; speed:number; editing:boolean; objective:PlaceId|null; queue:Command[];
+  suspended:boolean; speed:number; editing:boolean; objective:PlaceId|"atm"|null; queue:Command[];
   selected:string|null; ghost:Furnishing|null; allowed:boolean;
   save:(point:Point)=>void; done:(command:Command, success:boolean)=>void; clearQueue:()=>void;
   onPlace:(id:PlaceId)=>void; onNpc:(index:number)=>void; onATM:()=>void; onObject:(uid:string)=>void; onExit:()=>void;
@@ -274,7 +274,7 @@ export default function LifeWorld(props: Props) {
     <strong>نمای سادهٔ {home?"خانه":"شهر"}</strong>
     <div>{home ? <>{props.life.furniture.map(f=><button className="outline" key={f.uid} onClick={()=>props.onObject(f.uid)}>{FURNITURE[f.kind].icon} {FURNITURE[f.kind].label}</button>)}
       <button className="primary" onClick={props.onExit}>درِ شهر</button></> :
-      PLACES.map(p=><button key={p.id} className="outline" onClick={()=>props.onPlace(p.id)}>{p.name}</button>)}</div>
+       <>{PLACES.map(p=><button key={p.id} className="outline" onClick={()=>props.onPlace(p.id)}>{p.name}</button>)}<button className="outline" onClick={props.onATM}>دستگاه خودپرداز</button></>}</div>
   </div>;
   return <>
     <div className="life-scene" role="region" aria-label={home?"خانه سه‌بعدی بانکینو":"شهر سه‌بعدی بانکینو"}

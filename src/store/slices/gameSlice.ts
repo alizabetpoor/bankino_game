@@ -1,5 +1,5 @@
 import { createSlice, type PayloadAction } from "@reduxjs/toolkit";
-import type { Avatar, GameState, MissionId } from "../../types/game.ts";
+import type { Avatar, CardDesign, GameState, MissionId } from "../../types/game.ts";
 import { GOAL_PRICE, MISSIONS, PRODUCTS, STARTING_COINS } from "../../data/missions.ts";
 import { entrance, PLACES, SPAWN, walkable, type Point } from "../../game/city.ts";
 import { ITEMS, type ItemId } from "../../game/items.ts";
@@ -60,6 +60,9 @@ const gameSlice = createSlice({
       state.player = { nickname: action.payload.nickname.trim().slice(0, 18) || "قهرمان کوچک", avatar: action.payload.avatar };
     },
     restoreGame(_state, action: PayloadAction<GameState>) { return action.payload; },
+    chooseCardDesign(state, { payload }: PayloadAction<CardDesign>) {
+      if (state.player && (payload === "coast" || payload === "sunset" || payload === "night")) state.player.cardDesign = payload;
+    },
     resetGame() { return initialState; },
     savePosition(state, { payload }: PayloadAction<Point>) {
       if (state.player && walkable(payload)) state.position = payload;
@@ -235,6 +238,6 @@ const gameSlice = createSlice({
   },
 });
 
-export const { startGame, restoreGame, resetGame, savePosition, toggleItem, openAccount, runBusiness,
+export const { startGame, restoreGame, chooseCardDesign, resetGame, savePosition, toggleItem, openAccount, runBusiness,
   allocateBudget, beginOrder, cancelOrder, settleOrder, answerSecurity, claimGoal, takeDelivery, deliverPackage, craftKite, changeArea, saveHomePosition, tickLife, finishActivity, finishShift, handOverLifeParcel, transferCoins, buyGroceries, buyFurniture, placeFurniture, sellFurniture, upgradeFurniture, decorateHome, chooseAspiration } = gameSlice.actions;
 export default gameSlice.reducer;

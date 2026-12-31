@@ -6,10 +6,11 @@ import type { Order } from "../game/payment.ts";
 export type MissionId = "bank" | "business" | "budget" | "shopping" | "security";
 export type Skill = "banking" | "earning" | "budgeting" | "payment" | "safety";
 export type Avatar = "fox" | "panda" | "cat" | "bear";
+export type CardDesign = "coast" | "sunset" | "night";
 export interface Transaction { title: string; amount: number; account: "wallet" | "savings" }
 export interface GameState {
   version: 1;
-  player: { nickname: string; avatar: Avatar } | null;
+  player: { nickname: string; avatar: Avatar; cardDesign?: CardDesign } | null;
   wallet: number;
   savings: number;
   xp: number;

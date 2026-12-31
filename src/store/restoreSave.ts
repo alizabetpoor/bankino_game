@@ -33,8 +33,11 @@ export function restoreSave(value: unknown): GameState | null {
     if (save.transactions.some(t => t.title === "چراغ دوچرخه")) inventory.light ??= 1;
   }
   if (save.goalPurchased) inventory.bicycle ??= 1;
+  const skin = save.player?.cardDesign;
+  const player = save.player && (skin === undefined || skin === "coast" || skin === "sunset" || skin === "night") ? save.player :
+    save.player ? { nickname: save.player.nickname, avatar: save.player.avatar } : null;
   return {
-    ...save, inventory, life: restoreLife(save.life),
+    ...save, player, inventory, life: restoreLife(save.life),
     position: save.position && walkable(save.position) ? save.position : SPAWN,
     equipped: Array.isArray(save.equipped) ? ids.filter(id => inventory[id] && save.equipped.includes(id)) : [],
     order: validOrder(save.order) ? save.order : null,

@@ -1,7 +1,19 @@
+import type { Otp, PaymentFields } from "../../game/payment.ts";
+
 export type DemoRole = "child" | "parent";
-export type DemoSkillId = "intro" | "balance" | "deposit" | "transfer" | "card" | "atm" | "online" | "savings" | "loan" | "security" | "management";
-export type DemoRequestStatus = "pending" | "approved" | "declined" | "executed" | "expired";
+export type DemoSkillId = "intro" | "card" | "balance" | "deposit" | "transfer" | "atm" | "online" | "password" | "permission" | "savings" | "loan" | "installments" | "security" | "management";
+export type DemoRequestStatus = "pending" | "approved" | "declined" | "executed" | "expired" | "cancelled";
 export type DemoFulfillmentStatus = "processing" | "shipped" | "delivered";
+export type DemoPaymentStatus = "unpaid" | "available" | "pending" | "failed" | "paid" | "cancelled";
+
+export interface DemoReceipt {
+  id: string;
+  requestId: string;
+  amount: number;
+  paidAt: number;
+  cardLast4: string;
+  balance: number;
+}
 
 export interface DemoCatalogItem {
   id: string;
@@ -63,18 +75,22 @@ export interface DemoRequest {
   expiresAt: number;
   decidedAt: number | null;
   executedAt: number | null;
+  paymentStatus?: DemoPaymentStatus;
+  receipt?: DemoReceipt;
+  rejectionReason?: string;
 }
 
 export interface DemoLedgerEntry {
   id: string;
   requestId: string | null;
-  kind: "opening" | "purchase" | "transfer";
+  kind: "opening" | "purchase" | "transfer" | "allowance";
+  description?: string;
   amount: number;
   balance: number;
   createdAt: number;
 }
 
-export type DemoAuditAction = "started" | "parent_linked" | "requested" | "approved" | "declined" | "executed" | "expired" | "shipped" | "delivered" | "skills_synced";
+export type DemoAuditAction = "started" | "parent_linked" | "requested" | "approved" | "declined" | "executed" | "expired" | "shipped" | "delivered" | "skills_synced" | "cancelled" | "allowance" | "limits_updated" | "alias_updated";
 
 export interface DemoAuditEntry {
   id: number;
@@ -82,6 +98,25 @@ export interface DemoAuditEntry {
   action: DemoAuditAction;
   requestId: string | null;
   createdAt: number;
+}
+
+export interface DemoNotification {
+  id: string;
+  message: string;
+  createdAt: number;
+  readAt?: number;
+  requestId?: string;
+}
+
+export interface DemoLimits {
+  dailyLimit: number;
+  monthlyLimit: number;
+  purchaseLimit: number;
+  marketplaceEnabled: boolean;
+  allowedCategories: DemoCatalogItem["category"][];
+  transferEnabled: boolean;
+  transferLimit: number;
+  outgoingBlockedUntil: number | null;
 }
 
 export interface DemoSession {
@@ -96,6 +131,10 @@ export interface DemoSession {
   requests: DemoRequest[];
   ledger: DemoLedgerEntry[];
   audit: DemoAuditEntry[];
+  notifications: DemoNotification[];
+  childAlias: string;
+  limits: DemoLimits;
+  summary: { spentToday: number; spentThisMonth: number; totalSpent: number; totalAllowance: number; purchaseCount: number; transferCount: number };
 }
 
 export interface DemoResponse {
@@ -103,6 +142,8 @@ export interface DemoResponse {
   session: DemoSession | null;
   quote?: DemoCartQuote;
   requestId?: string;
+  payment?: { id: string; requestId: string };
+  otp?: Otp;
 }
 
 export interface DemoErrorResponse {
@@ -119,5 +160,13 @@ export type DemoAction =
   | ({ action: "requestCart"; items: readonly DemoCartItem[]; termsDigest: string } & Idempotent)
   | ({ action: "requestPurchase"; itemId: string } & Idempotent)
   | ({ action: "requestTransfer"; recipientId: string; amount: number } & Idempotent)
-  | ({ action: "approve" | "decline" | "execute" | "payCart"; requestId: string; revision: number; termsDigest: string } & Idempotent)
+  | ({ action: "approve" | "decline" | "execute"; requestId: string; revision: number; termsDigest: string } & Idempotent)
+  | ({ action: "payCart"; requestId: string; revision: number; termsDigest: string; paymentSessionId: string; fields: PaymentFields } & Idempotent)
+  | { action: "openPayment" | "issuePaymentOtp" | "cancelPayment" | "cancelRequest"; requestId: string }
+  | ({ action: "reject"; requestId: string; revision: number; termsDigest: string; reason?: string } & Idempotent)
+  | { action: "readNotification"; notificationId: string }
+  | { action: "readAllNotifications" }
+  | ({ action: "giveAllowance"; amount: number; description?: string } & Idempotent)
+  | ({ action: "updateLimits" } & DemoLimits)
+  | { action: "updateChildAlias"; alias: string }
   | ({ action: "advanceFulfillment"; requestId: string } & Idempotent);

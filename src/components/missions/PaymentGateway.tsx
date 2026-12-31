@@ -7,7 +7,7 @@ import { useRouter } from "next/navigation";
 import { CheckCircle2, HelpCircle, LockKeyhole, Smartphone } from "lucide-react";
 import { FURNITURE } from "@/game/life";
 import { ITEMS } from "@/game/items";
-import { issueOtp, normalizeDigits, orderReturn, paymentError, SHOP, VIRTUAL_CARD, type Otp, type Order, type PaymentFields } from "@/game/payment";
+import { cardError, issueOtp, normalizeDigits, orderReturn, paymentError, SHOP, VIRTUAL_CARD, type Otp, type Order, type PaymentFields } from "@/game/payment";
 import { useAppSelector, useAppStore } from "@/store/hooks";
 import { cancelOrder, settleOrder } from "@/store/slices/gameSlice";
 
@@ -21,21 +21,30 @@ const hints = [
   "یه بار دیگه مبلغ و اسم فروشگاه رو نگاه کن. اگه درستن، پرداخت کن!",
 ];
 
-export function Checkout({ order, lesson }: { order: Order; lesson?: { product?: { name: string; purchasePrice: number; merchant?: string }; finish: () => void; cancel: () => void } }) {
+type Lesson = { product?: { name: string; purchasePrice: number; merchant?: string }; finish: () => void; cancel: () => void };
+type Supervised = {
+  name: string; merchant: string; amount: string; cardholder: string;
+  issue: () => Promise<Otp>; pay: (fields: PaymentFields) => Promise<void>; cancel: () => Promise<void>;
+};
+
+export function Checkout({ order, lesson, supervised }: { order?: Order; lesson?: Lesson; supervised?: Supervised }) {
   const store = useAppStore();
   const router = useRouter();
   const legacyRuns = useAppSelector(s => s.game.paymentRuns);
   const runs = lesson ? 0 : legacyRuns;
-  const [guided, setGuided] = useState(runs === 0);
+  const [guided, setGuided] = useState(!supervised && runs === 0);
   const [step, setStep] = useState(0);
   const [fields, setFields] = useState<PaymentFields>({ number: "", cvv: "", expirationMonth: "", expirationYear: "", otp: "" });
   const [otp, setOtp] = useState<Otp | null>(null);
   const [seconds, setSeconds] = useState(0);
   const [phone, setPhone] = useState(false);
   const [error, setError] = useState("");
+  const [busy, setBusy] = useState(false);
+  const working = useRef(false);
   const focusArea = useRef<HTMLFormElement>(null);
-  const product = lesson?.product ?? (order.product === "lamp" ? {name:FURNITURE.lamp.label, purchasePrice:FURNITURE.lamp.price} : ITEMS[order.product]);
-  const merchant = lesson?.product?.merchant ?? SHOP;
+  const product = lesson?.product ?? (order?.product === "lamp" ? {name:FURNITURE.lamp.label, purchasePrice:FURNITURE.lamp.price} : order ? ITEMS[order.product] : undefined);
+  const merchant = supervised?.merchant ?? lesson?.product?.merchant ?? SHOP;
+  const amount = supervised?.amount ?? `${fa(product?.purchasePrice ?? 0)} سکه`;
 
   useEffect(() => {
     if (!otp) return;
@@ -49,13 +58,27 @@ export function Checkout({ order, lesson }: { order: Order; lesson?: { product?:
     focusArea.current?.querySelector<HTMLElement>(".field-current input, .field-current button")?.focus({ preventScroll: true });
   }, [step, guided]);
 
-  function requestCode() {
-    setOtp(issueOtp(Date.now(), Math.random(), otp?.code));
-    setFields(f => ({ ...f, otp: "" }));
-    setSeconds(60);
+  async function run(action: () => Promise<void>, failure: string) {
+    if (working.current) return;
+    working.current = true;
+    setBusy(true);
     setError("");
-    setPhone(true);
-    if (guided) setStep(4);
+    try { await action(); } catch (cause) {
+      setError(`${failure} ${cause instanceof Error ? cause.message : "دوباره امتحان کن."}`);
+    } finally { working.current = false; setBusy(false); }
+  }
+
+  async function requestCode() {
+    const applyCode = (next: Otp) => {
+      setOtp(next);
+      setFields(f => ({ ...f, otp: "" }));
+      setSeconds(Math.max(0, Math.ceil((next.expiresAt - Date.now()) / 1000)));
+      setError("");
+      setPhone(true);
+      if (guided) setStep(4);
+    };
+    if (supervised) await run(async () => applyCode(await supervised.issue()), "رمز پویا نرسید.");
+    else applyCode(issueOtp(Date.now(), Math.random(), otp?.code));
   }
 
   function enableGuide() {
@@ -72,8 +95,15 @@ export function Checkout({ order, lesson }: { order: Order; lesson?: { product?:
 
   function submit(e: FormEvent) {
     e.preventDefault();
+    if (supervised) {
+      const cardProblem = cardError(fields);
+      if (cardProblem) { setError(`پرداخت انجام نشد. ${cardProblem}`); return; }
+      if (!fields.otp) { setError("پرداخت انجام نشد. رمز روی گوشی بازی رو وارد کن."); return; }
+      void run(() => supervised.pay(fields), "پرداخت انجام نشد.");
+      return;
+    }
     if (guided && step < 5) {
-      if (step === 3) { requestCode(); return; }
+      if (step === 3) { void requestCode(); return; }
       const invalid = [
         fields.number !== VIRTUAL_CARD.number,
         fields.cvv !== VIRTUAL_CARD.cvv,
@@ -92,6 +122,7 @@ export function Checkout({ order, lesson }: { order: Order; lesson?: { product?:
     const failure = paymentError(fields, otp, Date.now());
     if (failure) { setError(failure); return; }
     if (lesson) { lesson.finish(); return; }
+    if (!order) return;
     store.dispatch(settleOrder(order.id));
     if (store.getState().game.receipt?.id !== order.id) {
       setError("پرداخت انجام نشد. موجودی یا وضعیت سفارش رو بررسی کن.");
@@ -99,7 +130,7 @@ export function Checkout({ order, lesson }: { order: Order; lesson?: { product?:
   }
 
   function field(key: keyof PaymentFields, label: string, digits: number) {
-    return <label htmlFor={key}>{label}<input id={key} type="text" dir="ltr" inputMode="numeric"
+    return <label htmlFor={key}>{label}<input id={key} type="text" dir="ltr" inputMode="numeric" disabled={busy}
       autoComplete="off" spellCheck={false} value={fields[key]} maxLength={digits}
       onPaste={e => {
         const input = e.currentTarget;
@@ -115,21 +146,22 @@ export function Checkout({ order, lesson }: { order: Order; lesson?: { product?:
   return <>
     <div className="gateway-summary">
       <div><small>فروشگاه</small><b>{merchant}</b></div>
-      {lesson?.product && <div><small>کالا</small><b>{product.name}</b></div>}
-      <div><small>{order.product === "bicycle" ? "مبلغ سفارش از قلک" : "مبلغ سفارش"}</small><b>{fa(product.purchasePrice)} سکه</b></div>
-      <button className="outline" type="button" onClick={enableGuide} aria-pressed={guided} disabled={guided && runs === 0}><HelpCircle size={18} /> راهنما</button>
+      {(supervised || lesson?.product) && <div><small>کالا</small><b>{supervised?.name ?? product?.name}</b></div>}
+      <div><small>{order?.product === "bicycle" ? "مبلغ سفارش از قلک" : "مبلغ سفارش"}</small><b>{amount}</b></div>
+      {!supervised && <button className="outline" type="button" onClick={enableGuide} aria-pressed={guided} disabled={guided && runs === 0}><HelpCircle size={18} /> راهنما</button>}
     </div>
-    {order.practice && <p className="notice">تمرین پرداخت · موجودی و کوله تغییر نمی‌کنن.</p>}
+    {order?.practice && <p className="notice">تمرین پرداخت · موجودی و کوله تغییر نمی‌کنن.</p>}
     <div className="gateway-grid">
       <form className="gateway-form" ref={focusArea} onSubmit={submit} autoComplete="off">
         {guided && <div className="gateway-guide" role="status"><span>🦊</span><div><b>گام {fa(step + 1)} از ۶</b><p>{hints[step]}</p></div></div>}
+        {supervised && <p className="gateway-guide">شماره، CVV2، ماه و سال رو از کارت بازی بردار. رمز یک‌بارمصرف رو از گوشی بازی بخون و قبل از پایان زمان وارد کن.</p>}
         <fieldset disabled={guided && step !== 0} className={current(0)}>{field("number", "شماره کارت مجازی", 16)}</fieldset>
         <fieldset disabled={guided && step !== 1} className={current(1)}>{field("cvv", "CVV2", 4)}</fieldset>
         <fieldset disabled={guided && step !== 2} className={`date-fields ${current(2)}`}>
           {field("expirationMonth", "ماه انقضا", 2)}{field("expirationYear", "سال انقضا", 2)}
         </fieldset>
         <fieldset className={current(3)} disabled={guided && step !== 3 && step !== 4 && step !== 5}>
-          <button type="button" className="outline" onClick={requestCode}>{otp ? "دریافت رمز جدید" : "دریافت رمز پویا"}</button>
+          <button type="button" className="outline" disabled={busy} onClick={() => void requestCode()}>{otp ? "دریافت رمز جدید" : "دریافت رمز پویا"}</button>
           {otp && <button type="button" className="outline" onClick={() => setPhone(!phone)}><Smartphone size={17} /> گوشی مجازی</button>}
         </fieldset>
         <fieldset disabled={guided && step !== 4} className={current(4)}>
@@ -138,16 +170,20 @@ export function Checkout({ order, lesson }: { order: Order; lesson?: { product?:
         </fieldset>
         {error && <p className="notice warn" role="alert">{error}</p>}
         <div className={`gateway-buttons ${step === 5 && guided ? "field-current" : ""}`}>
-          {(!guided || step !== 3) && <button className="primary" type="submit">{guided && step < 5 ? "گام بعد" : "پرداخت"}</button>}
-          <button className="outline" type="button" onClick={() => { if (lesson) { lesson.cancel(); return; } store.dispatch(cancelOrder()); router.replace(orderReturn(order.product)); }}>انصراف</button>
+          {(!guided || step !== 3) && <button className="primary" type="submit" disabled={busy}>{guided && step < 5 ? "گام بعد" : "پرداخت"}</button>}
+          <button className="outline" type="button" disabled={busy} onClick={() => {
+            if (supervised) { void run(supervised.cancel, "پرداخت لغو نشد."); return; }
+            if (lesson) { lesson.cancel(); return; }
+            if (order) { store.dispatch(cancelOrder()); router.replace(orderReturn(order.product)); }
+          }}>انصراف</button>
         </div>
       </form>
       <aside className="gateway-aside">
-        <VirtualCard />
+        <VirtualCard interactive={Boolean(supervised)} cardholder={supervised?.cardholder} />
         {phone && otp && <div className="otp-phone">
           <div className="phone-top"><b><Smartphone size={18} /> گوشی بازی</b><button type="button" onClick={() => setPhone(false)} aria-label="بستن گوشی">×</button></div>
           <div className="otp-message"><small>پیامک آموزشی بانکینو</small>
-            <p>{merchant} · {fa(product.purchasePrice)} سکه</p>
+            <p>{merchant} · {amount}</p>
             <strong dir="ltr" aria-label="کد پیامک"><bdi dir="ltr">{otp.code}</bdi></strong>
             <p>{seconds ? `زمان باقی‌مانده: ${fa(seconds)} ثانیه` : "این رمز منقضی شده."}</p>
             <small>این رمز فقط برای توئه. به هیچ‌کس نده.</small>

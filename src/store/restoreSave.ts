@@ -2,6 +2,7 @@ import { AVATARS, MISSIONS } from "../data/missions.ts";
 import { SPAWN, walkable } from "../game/city.ts";
 import { ITEMS, type ItemId } from "../game/items.ts";
 import { restoreLife } from "../game/life.ts";
+import { restoreKiteWorkshop } from "../game/kites.ts";
 import type { Order } from "../game/payment.ts";
 import type { GameState } from "../types/game.ts";
 
@@ -43,6 +44,7 @@ export function restoreSave(value: unknown): GameState | null {
     order: validOrder(save.order) ? save.order : null,
     receipt: validOrder(save.receipt) ? save.receipt : null,
     delivery: save.delivery === "carrying" || save.delivery === "delivered" ? save.delivery : "available",
+    kiteWorkshop: restoreKiteWorkshop(save.kiteWorkshop),
     paymentRuns: Number.isSafeInteger(save.paymentRuns) && save.paymentRuns >= 0 ? save.paymentRuns : 0,
   };
 }

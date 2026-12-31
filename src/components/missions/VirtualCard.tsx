@@ -18,7 +18,7 @@ const details: Record<CardField, [string, string]> = {
 };
 const designs: [CardDesign, string][] = [["coast", "ساحل فیروزه‌ای"], ["sunset", "غروب مرجانی"], ["night", "شب ستاره‌ای"]];
 
-export default function VirtualCard({ interactive = false, onField }: { interactive?: boolean; onField?: (field: CardField) => void }) {
+export default function VirtualCard({ interactive = false, onField, cardholder }: { interactive?: boolean; onField?: (field: CardField) => void; cardholder?: string }) {
   const player = useAppSelector(state => state.game.player);
   const dispatch = useAppDispatch();
   const [back, setBack] = useState(false);
@@ -38,7 +38,7 @@ export default function VirtualCard({ interactive = false, onField }: { interact
       {back ? <><div className="card-stripe" aria-hidden="true" /><div className="card-meta">{spot("cvv", cvv)}<span>فقط برای آموزش</span></div></> : <>
         <span className="bank-card-chip" aria-hidden="true" />
         {spot("number", number)}
-        <div className="card-meta"><span className="card-holder"><small>دارنده کارت</small><bdi>{player?.nickname || "نام پروفایل ثبت نشده"}</bdi></span><span><small>انقضا · سال / ماه</small>{spot("expiration", expiry)}</span></div>
+        <div className="card-meta"><span className="card-holder"><small>دارنده کارت</small><bdi>{player?.nickname || cardholder || "نام پروفایل ثبت نشده"}</bdi></span><span><small>انقضا · سال / ماه</small>{spot("expiration", expiry)}</span></div>
         <div className="card-meta"><small>وضعیت: آماده تمرین</small>{spot("cvv", cvv)}</div>
       </>}
     </article>

@@ -2,11 +2,12 @@ import { DemoError } from "./store.ts";
 import type { createDemoStore } from "./store.ts";
 import type { DemoAction, DemoCartItem, DemoSkillId } from "./types.ts";
 
-const allowedSkills: DemoSkillId[] = ["intro", "balance", "deposit", "transfer", "card", "atm", "online", "savings", "loan", "security", "management"];
+const allowedSkills: DemoSkillId[] = ["intro", "card", "balance", "deposit", "transfer", "atm", "online", "password", "permission", "savings", "loan", "installments", "security", "management"];
 const maxBodyBytes = 4096;
 const id = /^[a-zA-Z0-9_-]{1,64}$/;
 const uuid = /^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/;
 const digest = /^[a-f0-9]{64}$/;
+const categories = ["school", "play", "sports", "books", "puzzles", "art", "technology"] as const;
 
 function invalid(): never {
   throw new DemoError(400, "invalid_input", "Invalid demo action or input.");
@@ -53,9 +54,9 @@ async function parseAction(request: Request): Promise<DemoAction> {
     if (typeof value !== "string" || !pattern.test(value)) return invalid();
     return value;
   }
-  function integer(key: string, max: number) {
+  function integer(key: string, max: number, min = 1) {
     const value = input[key];
-    if (typeof value !== "number" || !Number.isInteger(value) || value < 1 || value > max) return invalid();
+    if (typeof value !== "number" || !Number.isInteger(value) || value < min || value > max) return invalid();
     return value;
   }
   const idempotency = () => text("idempotencyKey", /^[a-zA-Z0-9_-]{8,100}$/);
@@ -91,9 +92,55 @@ async function parseAction(request: Request): Promise<DemoAction> {
     case "approve":
     case "decline":
     case "execute":
-    case "payCart":
       keys("idempotencyKey", "requestId", "revision", "termsDigest");
       return { action, requestId: text("requestId", uuid), revision: integer("revision", 1000), termsDigest: text("termsDigest", digest), idempotencyKey: idempotency() };
+    case "payCart": {
+      keys("idempotencyKey", "requestId", "revision", "termsDigest", "paymentSessionId", "fields");
+      const fields = input.fields;
+      if (typeof fields !== "object" || fields === null || Array.isArray(fields) || Object.keys(fields).length !== 5) return invalid();
+      const { number, cvv, expirationMonth, expirationYear, otp } = fields as Record<string, unknown>;
+      const digits = (value: unknown, pattern: RegExp) => typeof value === "string" && pattern.test(value) ? value : invalid();
+      return { action, requestId: text("requestId", uuid), revision: integer("revision", 1000), termsDigest: text("termsDigest", digest),
+        idempotencyKey: idempotency(), paymentSessionId: text("paymentSessionId", uuid), fields: {
+          number: digits(number, /^\d{16}$/), cvv: digits(cvv, /^\d{3,4}$/), expirationMonth: digits(expirationMonth, /^\d{2}$/),
+          expirationYear: digits(expirationYear, /^\d{2}$/), otp: digits(otp, /^\d{6}$/),
+        } };
+    }
+    case "openPayment":
+    case "issuePaymentOtp":
+    case "cancelPayment":
+    case "cancelRequest":
+      keys("requestId");
+      return { action, requestId: text("requestId", uuid) };
+    case "reject":
+      keys("idempotencyKey", "requestId", "revision", "termsDigest", ...(Object.hasOwn(input, "reason") ? ["reason"] : []));
+      return { action, requestId: text("requestId", uuid), revision: integer("revision", 1000), termsDigest: text("termsDigest", digest),
+        idempotencyKey: idempotency(), reason: input.reason === undefined ? undefined : text("reason", /^[^\p{Cc}]{0,200}$/u).trim() };
+    case "readNotification":
+      keys("notificationId");
+      return { action, notificationId: text("notificationId", uuid) };
+    case "readAllNotifications":
+      keys();
+      return { action };
+    case "giveAllowance":
+      keys("amount", "idempotencyKey", ...(Object.hasOwn(input, "description") ? ["description"] : []));
+      return { action, amount: integer("amount", 10000), idempotencyKey: idempotency(),
+        description: input.description === undefined ? undefined : text("description", /^[^\p{Cc}]{0,100}$/u).trim() };
+    case "updateLimits": {
+      keys("dailyLimit", "monthlyLimit", "purchaseLimit", "marketplaceEnabled", "allowedCategories", "transferEnabled", "transferLimit", "outgoingBlockedUntil");
+      const { marketplaceEnabled, transferEnabled, allowedCategories, outgoingBlockedUntil } = input;
+      if (typeof marketplaceEnabled !== "boolean" || typeof transferEnabled !== "boolean" || !Array.isArray(allowedCategories) ||
+          allowedCategories.length > categories.length || !allowedCategories.every((category) => categories.includes(category))) return invalid();
+      return { action, dailyLimit: integer("dailyLimit", 100000, 0), monthlyLimit: integer("monthlyLimit", 100000, 0), purchaseLimit: integer("purchaseLimit", 100000, 0),
+        marketplaceEnabled, allowedCategories: categories.filter((category) => allowedCategories.includes(category)), transferEnabled,
+        transferLimit: integer("transferLimit", 100000, 0), outgoingBlockedUntil: outgoingBlockedUntil === null ? null : integer("outgoingBlockedUntil", 8.64e15, 0) };
+    }
+    case "updateChildAlias": {
+      keys("alias");
+      const alias = text("alias", /^[\p{L}\p{M}\p{N} _-]{1,32}$/u).trim();
+      if (!alias) return invalid();
+      return { action, alias };
+    }
     case "advanceFulfillment":
       keys("idempotencyKey", "requestId");
       return { action, requestId: text("requestId", uuid), idempotencyKey: idempotency() };

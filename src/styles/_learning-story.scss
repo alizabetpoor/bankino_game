@@ -93,3 +93,46 @@
   .learning-story-visual svg { width: 32px; height: 32px; }
   .learning-story-choices button { flex-basis: 100%; }
 }
+
+.school-heading {
+  display: grid;
+  gap: 9px;
+  padding: clamp(14px, 4vw, 28px);
+  border: 3px solid #76452a;
+  border-radius: 18px;
+  color: #fff4d7;
+  background: #124d5b;
+  box-shadow: inset 0 0 0 2px #276375, 0 3px 0 #76452a;
+}
+
+.school-heading label { display: grid; gap: 4px; max-width: 25rem; }
+.school-heading progress, .school-exercise progress { width: 100%; accent-color: #18786b; }
+.school-road.bank-atlas { gap: 12px; }
+.school-road li { position: relative; min-width: 0; }
+.school-road li:not(:last-child)::after { position: absolute; content: ""; width: 11px; inset-inline-end: -12px; top: 36px; border-top: 3px dotted #a44838; }
+.school-road .bank-stop { height: 100%; min-height: 146px; padding: 9px; gap: 5px; }
+.school-road .bank-stop[aria-current=step] { box-shadow: inset 0 0 0 2px #ad6932; }
+.school-stop-art { display: flex; gap: 8px; align-items: center; color: #164b55; }
+.school-stop-art > svg { width: 36px; height: 36px; padding: 5px; border: 1px solid #23606a; border-radius: 10px; background: #cce8db; }
+.school-stop-art > span, .school-stamp { padding: 2px 6px; border-radius: 8px; color: #4d341f; background: #f4db9c; }
+.school-exercise { display: grid; align-content: start; gap: 10px; min-width: 0; }
+.school-exercise h3 { display: flex; gap: 8px; align-items: center; }
+.school-products, .school-calendar { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 138px), 1fr)); gap: 8px; }
+.school-products button { display: grid; justify-items: center; gap: 4px; text-align: center; }
+.school-products button[aria-pressed=true] { background: #ffdf7f; border-color: #865028; }
+.school-calendar { list-style: none; padding: 0; }
+.school-calendar li { display: grid; gap: 4px; padding: 9px; border: 1px solid #ad6c43; border-block-start-width: 5px; border-radius: 8px; background: #fff7e1; }
+.school-calendar li[data-paid=true] { color: #225b46; border-color: #225b46; background: #deeed7; animation: learning-story-scene .24s ease-out both; }
+.school-receipt, .school-certificate { display: grid; gap: 8px; min-width: 0; border: 2px dashed #28755d; background: #f1f6db; color: #234a3d; overflow-wrap: anywhere; }
+.school-receipt > svg, .school-certificate > svg, .school-exercise .otp-message { animation: learning-story-scene .3s ease-out both; }
+.school-exercise .otp-message > bdi { justify-self: center; padding: 4px 10px; border-radius: 6px; background: #ffde79; font: bold 1.3rem monospace; }
+
+@media (max-width: 500px) {
+  .school-road.bank-atlas { grid-template-columns: 1fr; }
+  .school-road .bank-stop { min-height: 96px; }
+  .school-road li:not(:last-child)::after { inset-inline-end: 50%; top: 100%; width: 0; height: 12px; border-top: 0; border-inline-end: 3px dotted #a44838; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .school-calendar li[data-paid=true], .school-receipt > svg, .school-certificate > svg, .school-exercise .otp-message { animation: none; }
+}

@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { useAppDispatch, useAppSelector } from "@/store/hooks";
 import { craftKite, deliverPackage, DELIVERY_REWARD, takeDelivery } from "@/store/slices/gameSlice";
+import { KiteWorkbench } from "./KiteWorkbench";
 
 const fa = (n: number) => n.toLocaleString("fa-IR");
 
@@ -28,19 +29,21 @@ export function School({ close }: { close: () => void }) {
   </section>;
 }
 
-export function Workshop({ travel }: { travel: () => void }) {
+export function Workshop({ travel, visitPark }: { travel: () => void; visitPark?: () => void }) {
   const { delivery, inventory, card } = useAppSelector(s => s.game);
   const dispatch = useAppDispatch();
-  const [lesson, setLesson] = useState<"craft" | "grow" | null>(null);
+  const [lesson, setLesson] = useState<"build" | "gallery" | "legacy" | "grow">("build");
   const [choice, setChoice] = useState<boolean | null>(null);
   return <section className="mission-content workshop-scene">
     <h2>کارگاه بادبادک</h2>
-    <div className="workshop-table"><span aria-hidden="true">🧵</span><span aria-hidden="true">🪁</span><span aria-hidden="true">✂️</span></div>
-    <div className="picture-options">
-      <button className="primary" onClick={() => { setLesson("craft"); setChoice(null); }}>ساخت بادبادک</button>
-      <button className="primary" onClick={() => { setLesson("grow"); setChoice(null); }}>سرمایه‌گذاری</button>
-    </div>
-    {lesson === "craft" && <>
+    <nav className="picture-options" aria-label="فعالیت‌های کارگاه">
+      <button className={lesson === "build" ? "primary" : "outline"} aria-pressed={lesson === "build"} onClick={() => setLesson("build")}>ساخت بادبادک</button>
+      <button className={lesson === "gallery" ? "primary" : "outline"} aria-pressed={lesson === "gallery"} onClick={() => setLesson("gallery")}>بادبادک‌های من</button>
+      <button className={lesson === "legacy" ? "primary" : "outline"} aria-pressed={lesson === "legacy"} onClick={() => setLesson("legacy")}>بادبادک رایگان</button>
+      <button className={lesson === "grow" ? "primary" : "outline"} aria-pressed={lesson === "grow"} onClick={() => { setLesson("grow"); setChoice(null); }}>سرمایه‌گذاری</button>
+    </nav>
+    {(lesson === "build" || lesson === "gallery") && <KiteWorkbench view={lesson} setView={setLesson} visitPark={visitPark} />}
+    {lesson === "legacy" && <>
       <p>کاغذ، نخ و چوب آماده‌ست. حالا بادبادک رو بساز و توی کوله بذار.</p>
       <button className="outline" disabled={!!inventory.kite} onClick={() => dispatch(craftKite())}>{inventory.kite ? "بادبادک توی کوله‌ته!" : "ساختن و گذاشتن در کوله"}</button>
     </>}

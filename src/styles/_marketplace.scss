@@ -17,6 +17,8 @@
 .market-hero .bank-actions { justify-content: end; }
 .market-tabs a, .market-tabs button, .demo-shortcuts a { display: inline-flex; align-items: center; gap: 7px; min-height: 44px; }
 .market-tabs button[aria-pressed=true] { background: #f9df94; }
+.market-tabs .market-unread { color: #53340f; background: #fff3c8; }
+.market-restriction { color: #783d22; }
 .market-tabs svg, .demo-shortcuts svg { flex: none; }
 .market-section { display: grid; gap: 16px; min-width: 0; }
 .market-heading { display: grid; gap: 5px; }
@@ -53,8 +55,24 @@
 .demo-summary > div { display: flex; flex-wrap: wrap; gap: 3px 10px; justify-content: space-between; }
 .demo-savings progress { inline-size: 100%; accent-color: var(--teal); }
 .demo-ledger-filter .outline { min-height: 44px; }
-.demo-order-progress { margin: 0; padding-inline-start: 22px; }
-.demo-order-progress [aria-current=step] { color: #15513b; }
+.demo-request-grid { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 360px), 1fr)); align-items: start; }
+.demo-request { scroll-margin-block-start: 14px; }
+.demo-request[data-focused] { grid-column: 1 / -1; border-color: #4b8c78; box-shadow: 0 0 0 2px #a4cbb6; }
+.demo-request:focus { outline: 2px solid #206858; outline-offset: 3px; }
+.demo-request-header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; width: 100%; gap: 7px; }
+.demo-status, .demo-pay-link { display: inline-flex; align-items: center; gap: 6px; }
+.demo-status { padding: 3px 9px; color: #5d401a; background: #f9e7b0; border: 1px solid #c7a25b; border-radius: 999px; font-size: .85rem; }
+.demo-status svg, .demo-request-note svg { flex: none; }
+.demo-status:is([data-status=approved], [data-status=executed]) { color: #15513b; background: #dbefe2; border-color: #7aa78f; }
+.demo-status:is([data-status=declined], [data-status=expired], [data-status=cancelled]) { color: #773a2b; background: #f7e4da; border-color: #c59786; }
+.demo-request-note { display: flex; align-items: start; gap: 7px; width: 100%; padding: 8px 10px; border-radius: 8px; background: #f7eed7; }
+.demo-order-progress { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 6px; width: 100%; margin: 0; padding: 8px 0; list-style: none; }
+.demo-order-progress li { display: grid; justify-items: center; align-content: start; gap: 4px; color: #4c4941; font-size: .78rem; text-align: center; }
+.demo-order-progress [aria-current=step] { color: #15513b; font-weight: 800; }
+.demo-step-icon { display: grid; place-items: center; width: 36px; height: 36px; border-radius: 50%; border: 1px dashed #9c8463; background: #f5efdc; }
+.demo-order-progress [data-done] .demo-step-icon { background: #e8ecd8; border: 1px solid #8fa284; }
+.demo-order-progress [aria-current=step] .demo-step-icon { color: white; background: #206858; border: 1px solid #15513b; box-shadow: 0 0 0 2px #b8d5c4; }
+.demo-order-progress .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 
 @media (max-width: 650px) {
   .market-detail, .market-checkout, .demo-overview { grid-template-columns: minmax(0, 1fr); }
@@ -63,6 +81,7 @@
 
 @media (max-width: 400px) {
   .bank-list .market-line { grid-template-columns: minmax(0, 1fr); }
+  .demo-order-progress { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }
 .market-gallery { display: grid; align-content: start; gap: 8px; }
 .market-gallery .market-art { overflow: hidden; }

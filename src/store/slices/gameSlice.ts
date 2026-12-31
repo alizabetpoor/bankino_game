@@ -5,11 +5,13 @@ import { entrance, PLACES, SPAWN, walkable, type Point } from "../../game/city.t
 import { ITEMS, type ItemId } from "../../game/items.ts";
 import { ACTIVITIES, advance, ASPIRATIONS, FLOORS, FURNITURE, freshLife, GROCERIES_PRICE, HOME_DOOR, homeWalkable, isFurniture, JOBS, jobOpen, OUTFITS, placementValid, WALLS, type ActivityId, type Area, type Aspiration, type Furnishing, type FurnitureId, type JobId, type Need } from "../../game/life.ts";
 import type { Order } from "../../game/payment.ts";
+import { buyKiteMaterials, sellWorkshopKite, type KiteDesign } from "../../game/kites.ts";
 
 export const initialState: GameState = {
   version: 1, player: null, wallet: 0, savings: 0, xp: 0, completed: [], card: false,
   goalPurchased: false, transactions: [], securityAttempts: 0, position: SPAWN,
   inventory: {}, equipped: [], order: null, receipt: null, paymentRuns: 0, delivery: "available", life: freshLife(),
+  kiteWorkshop: { kites: [] },
 };
 
 const active = (state: GameState, id: MissionId) => !!state.player && MISSIONS[state.completed.length]?.id === id;
@@ -235,9 +237,16 @@ const gameSlice = createSlice({
     craftKite(state) {
       if (state.player && !state.inventory.kite) state.inventory.kite = 1;
     },
+    finishWorkshopKite(state, { payload }: PayloadAction<{ id: number; design: KiteDesign }>) {
+      if (state.player) buyKiteMaterials(state.kiteWorkshop, payload.id, payload.design);
+    },
+    sellKite(state, { payload }: PayloadAction<number>) {
+      if (state.player) sellWorkshopKite(state.kiteWorkshop, payload);
+    },
   },
 });
 
 export const { startGame, restoreGame, chooseCardDesign, resetGame, savePosition, toggleItem, openAccount, runBusiness,
+  finishWorkshopKite, sellKite,
   allocateBudget, beginOrder, cancelOrder, settleOrder, answerSecurity, claimGoal, takeDelivery, deliverPackage, craftKite, changeArea, saveHomePosition, tickLife, finishActivity, finishShift, handOverLifeParcel, transferCoins, buyGroceries, buyFurniture, placeFurniture, sellFurniture, upgradeFurniture, decorateHome, chooseAspiration } = gameSlice.actions;
 export default gameSlice.reducer;

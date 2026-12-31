@@ -263,6 +263,17 @@ body:has(.gateway-shell) {
 .otp-message strong { color: var(--ink); background: #ffce58; border-radius: var(--radius-small); padding: 2px 7px; }
 .receipt { margin: 15px auto; width: min(94%, 465px); }
 .receipt > svg { color: var(--green); animation: badge-pop .4s ease both; }
+.receipt.market-paid-receipt {
+  width: min(100%, 680px);
+  max-width: none;
+  justify-items: center;
+  margin-block: var(--space-4);
+  overflow-wrap: anywhere;
+}
+.market-paid-receipt > :is(.bank-grid, .demo-summary, .demo-terms) { width: 100%; }
+.market-paid-receipt .demo-summary { display: grid; gap: 8px; text-align: start; }
+.market-paid-receipt .demo-summary div { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 12px; }
+.market-paid-receipt .demo-summary dd { margin: 0; font-weight: 700; }
 
 @media (max-width: 760px) {
   .welcome { grid-template-columns: 1fr; gap: 10px; }

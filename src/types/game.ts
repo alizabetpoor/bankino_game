@@ -2,6 +2,7 @@ import type { LifeState } from "../game/life.ts";
 import type { Point } from "../game/city.ts";
 import type { ItemId } from "../game/items.ts";
 import type { Order } from "../game/payment.ts";
+import type { KiteWorkshopState } from "../game/kites.ts";
 
 export type MissionId = "bank" | "business" | "budget" | "shopping" | "security";
 export type Skill = "banking" | "earning" | "budgeting" | "payment" | "safety";
@@ -27,4 +28,5 @@ export interface GameState {
   paymentRuns: number;
   life: LifeState;
   delivery: "available" | "carrying" | "delivered";
+  kiteWorkshop: KiteWorkshopState;
 }

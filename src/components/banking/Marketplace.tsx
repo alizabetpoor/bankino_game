@@ -1,9 +1,10 @@
 import Image from "next/image";
 import Link from "next/link";
-import { ListChecks, Minus, Plus, ShoppingBag, ShoppingBasket } from "lucide-react";
+import { useRouter } from "next/navigation";
+import { Bell, ListChecks, Minus, Plus, ShoppingBag, ShoppingBasket } from "lucide-react";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import type { DemoAction, DemoCatalogItem, DemoResponse, DemoSession } from "@/server/demo/types";
-import { money, number, Terms } from "./demoPresentation";
+import { marketCategories, money, number, Terms } from "./demoPresentation";
 
 export type DemoExchange = (action?: DemoAction, success?: string) => Promise<{ data: DemoResponse } | { error: string }>;
 
@@ -14,7 +15,6 @@ type View = "shelf" | "detail" | "cart" | "review" | "status";
 
 const maxQuantity = 5;
 const maxLines = 8;
-const categories = { school: "لوازم مدرسه", play: "اسباب‌بازی آموزشی", sports: "ورزش", books: "کتاب", puzzles: "بازی رومیزی و پازل", art: "هنر", technology: "لوازم فناوری" };
 
 function loadDraft(key: string): Draft {
   const empty: Draft = { items: [], intent: null };
@@ -38,28 +38,35 @@ function ProductArt({ item, eager = false, closeUp = false }: { item: DemoCatalo
   </div>;
 }
 
-export default function Marketplace({ session, busy, exchange, renderStatus }: {
-  session: DemoSession; busy: boolean; exchange: DemoExchange; renderStatus: (requestId?: string) => ReactNode;
+export default function Marketplace({ session, busy, exchange, focusRequestId, renderStatus }: {
+  session: DemoSession; busy: boolean; exchange: DemoExchange; focusRequestId?: string; renderStatus: (requestId?: string) => ReactNode;
 }) {
+  const router = useRouter();
   const storageKey = `bankino-market-cart-v1:${session.familyCode}`;
   const [draft, setDraft] = useState(() => loadDraft(storageKey));
-  const [view, setView] = useState<View>(() => draft.intent ? "review" : "shelf");
+  const [localView, setView] = useState<{ focus?: string; name: View }>({ focus: focusRequestId, name: focusRequestId ? "status" : draft.intent ? "review" : "shelf" });
+  const view = localView.focus === focusRequestId ? localView.name : focusRequestId ? "status" : draft.intent ? "review" : "shelf";
   const [selected, setSelected] = useState("");
   const [closeUp, setCloseUp] = useState(false);
   const [detailQuantity, setDetailQuantity] = useState(1);
   const [category, setCategory] = useState<DemoCatalogItem["category"] | "all">("all");
-  const [requestId, setRequestId] = useState<string>();
   const [quote, setQuote] = useState<DemoResponse["quote"]>();
   const [message, setMessage] = useState("");
   const heading = useRef<HTMLHeadingElement>(null);
   const requestedFocus = useRef(false);
   const submitting = useRef(false);
+  const unread = session.notifications.filter(entry => !entry.readAt).length;
   const catalog = new Map(session.catalog.map(item => [item.id, item]));
   const detail = catalog.get(selected);
   const count = draft.items.reduce((total, line) => total + line.quantity, 0);
   const estimated = draft.items.reduce((amount, line) => amount + (catalog.get(line.itemId)?.amount ?? 0) * line.quantity, 0);
   const unavailable = draft.items.some(line => !catalog.get(line.itemId)?.available);
   const products = session.catalog.filter(item => category === "all" || item.category === category);
+  const { limits } = session;
+  const restricted = draft.items.some(line => {
+    const item = catalog.get(line.itemId);
+    return item && !limits.allowedCategories.includes(item.category);
+  });
 
   useEffect(() => {
     if (requestedFocus.current) {
@@ -70,7 +77,10 @@ export default function Marketplace({ session, busy, exchange, renderStatus }: {
 
   function navigate(next: View) {
     if (next !== view) requestedFocus.current = true;
-    setView(next);
+    if (focusRequestId && next !== "status") {
+      setView({ name: next });
+      router.replace("/marketplace", { scroll: false });
+    } else setView({ focus: focusRequestId, name: next });
   }
 
   function save(next: Draft) {
@@ -114,8 +124,11 @@ export default function Marketplace({ session, busy, exchange, renderStatus }: {
     if ("data" in result) {
       save({ items: [], intent: null });
       setQuote(undefined);
-      setRequestId(result.data.requestId);
       navigate("status");
+      if (result.data.requestId) {
+        const id = encodeURIComponent(result.data.requestId);
+        router.push(`/marketplace?request=${id}#order-${id}`, { scroll: false });
+      }
     } else if (["quote_changed", "invalid_input", "catalog_changed", "unknown_item", "request_limit", "idempotency_conflict"].includes(result.error)) {
       save({ ...draft, intent: null });
       setQuote(undefined);
@@ -125,31 +138,34 @@ export default function Marketplace({ session, busy, exchange, renderStatus }: {
 
   function addButton(item: DemoCatalogItem) {
     return <button type="button" className="primary" aria-label={`افزودن ${item.name} به سبد`}
-      disabled={busy || !item.available || Boolean(draft.intent) || quantity(item.id) >= maxQuantity || (draft.items.length >= maxLines && quantity(item.id) === 0)}
+      disabled={busy || !item.available || !limits.marketplaceEnabled || !limits.allowedCategories.includes(item.category) || Boolean(draft.intent) || quantity(item.id) >= maxQuantity || (draft.items.length >= maxLines && quantity(item.id) === 0)}
       onClick={() => update(item.id, quantity(item.id) + 1, `${item.name} به سبد اضافه شد.`)}>افزودن به سبد{quantity(item.id) > 0 && ` (${number(quantity(item.id))})`}</button>;
   }
 
   return <>
     <section className="market-hero" aria-label="حساب خرید نمایشی">
       <div><small>پول، کالا و ارسال همگی خیالی‌اند</small><strong>موجودی قابل خرج: {money(session.balance)}</strong></div>
-      <div className="bank-actions"><Link className="outline" href="/bank">رفتن به بانک من</Link></div>
+      <div className="bank-actions"><Link className="outline" href="/bank">بانک من</Link><Link className="outline" href="/profile">پروفایل من</Link></div>
     </section>
     <nav className="bank-actions market-tabs" aria-label="بخش‌های بازار">
       <button type="button" className="outline" disabled={busy} aria-pressed={view === "shelf" || view === "detail"} onClick={() => navigate("shelf")}><ShoppingBag size={18} /> قفسه کالاها</button>
       <button type="button" className="outline" disabled={busy} aria-pressed={view === "cart" || view === "review"} onClick={() => navigate(draft.intent ? "review" : "cart")}><ShoppingBasket size={18} /> سبد خرید ({number(count)})</button>
       <button type="button" className="outline" disabled={busy} aria-pressed={view === "status"} onClick={() => navigate("status")}><ListChecks size={18} /> پیگیری سفارش‌ها</button>
+      {unread > 0 && <Link className="outline market-unread" href="/bank#demo-notifications"><Bell size={18} aria-hidden="true" /> {number(unread)} اعلان جدید</Link>}
     </nav>
     <p className="market-live" role="status">{message}</p>
     {draft.intent && view !== "review" && <p className="bank-feedback">برای اینکه درخواست تکراری نشه، اول نتیجه ارسال قبلی رو در سبد بررسی کن.</p>}
+    {!limits.marketplaceEnabled && <p className="bank-feedback">والد فعلاً خرید از بازار رو غیرفعال کرده. می‌تونی کالاها و وضعیت سفارش‌های قبلی رو ببینی.</p>}
 
     {view === "shelf" && <section className="market-section">
       <h2 ref={heading} tabIndex={-1} className="market-heading">قفسه کالاهای خیالی</h2>
       {session.catalog.length > 0 && <label className="market-filter">دسته کالا<select value={category} onChange={event => setCategory(event.target.value as typeof category)}>
-        <option value="all">همه دسته‌ها</option>{[...new Set(session.catalog.map(item => item.category))].map(id => <option key={id} value={id}>{categories[id]}</option>)}
+        <option value="all">همه دسته‌ها</option>{[...new Set(session.catalog.map(item => item.category))].map(id => <option key={id} value={id}>{marketCategories[id]}</option>)}
       </select></label>}
       {products.length === 0 ? <p>کالایی در این قفسه نیست.</p> : <div className="bank-grid market-grid">{products.map((item, index) => <article className="bank-paper market-product" key={item.id}>
         <ProductArt item={item} eager={index === 0} />
-        <small>{categories[item.category]} · از {number(item.ageFrom)} سال · {item.available ? "موجود در نمایش" : "ناموجود"}</small>
+        <small>{marketCategories[item.category]} · از {number(item.ageFrom)} سال · {item.available ? "موجود در نمایش" : "ناموجود"}</small>
+        {!limits.allowedCategories.includes(item.category) && <p className="market-restriction">فعلاً خرید از این دسته مجاز نیست.</p>}
         <h3>{item.name}</h3><p>{item.description}</p><strong className="market-price">{money(item.amount)}</strong>
         <div className="bank-actions">
           <button type="button" className="outline" aria-label={`جزئیات ${item.name}`} disabled={busy} onClick={() => { setSelected(item.id); setCloseUp(false); setDetailQuantity(1); navigate("detail"); }}>جزئیات کالا</button>
@@ -166,15 +182,16 @@ export default function Marketplace({ session, busy, exchange, renderStatus }: {
           <strong className="market-price">{money(detail.amount)}</strong><p>{detail.description}</p>
           <dl className="demo-account">
             <div><dt>فروشنده خیالی</dt><dd>{detail.merchant}</dd></div>
-            <div><dt>گروه و سن پیشنهادی</dt><dd>{categories[detail.category]} · از {number(detail.ageFrom)} سال</dd></div>
+            <div><dt>گروه و سن پیشنهادی</dt><dd>{marketCategories[detail.category]} · از {number(detail.ageFrom)} سال</dd></div>
             <div><dt>وضعیت</dt><dd>{detail.available ? "موجود در نمایش" : "ناموجود"}</dd></div>
           </dl>
           <p>ارسال نمایشی به شهر بانکینو، بدون دریافت آدرس یا اطلاعات کارت. هیچ بسته‌ای فرستاده نمی‌شه.</p>
+          {!limits.allowedCategories.includes(detail.category) && <p className="market-restriction">فعلاً خرید از این دسته مجاز نیست.</p>}
           <div className="bank-actions">
             <label className="market-filter">تعداد برای افزودن<select value={detailQuantity} onChange={event => setDetailQuantity(Number(event.target.value))} disabled={busy || quantity(detail.id) >= maxQuantity}>
               {Array.from({ length: Math.max(1, maxQuantity - quantity(detail.id)) }, (_, index) => <option key={index + 1} value={index + 1}>{number(index + 1)}</option>)}
             </select></label>
-            <button className="primary" type="button" disabled={busy || !detail.available || Boolean(draft.intent) || quantity(detail.id) + detailQuantity > maxQuantity || (draft.items.length >= maxLines && !quantity(detail.id))} onClick={() => { update(detail.id, quantity(detail.id) + detailQuantity, `${detail.name} به سبد اضافه شد.`); setDetailQuantity(1); }}>افزودن به سبد</button>
+            <button className="primary" type="button" disabled={busy || !detail.available || !limits.marketplaceEnabled || !limits.allowedCategories.includes(detail.category) || Boolean(draft.intent) || quantity(detail.id) + detailQuantity > maxQuantity || (draft.items.length >= maxLines && !quantity(detail.id))} onClick={() => { update(detail.id, quantity(detail.id) + detailQuantity, `${detail.name} به سبد اضافه شد.`); setDetailQuantity(1); }}>افزودن به سبد</button>
           </div>
         </div>
       </div>}
@@ -192,7 +209,7 @@ export default function Marketplace({ session, busy, exchange, renderStatus }: {
             <div className="market-quantity">
               <button type="button" className="outline" aria-label={`کم کردن تعداد ${name}`} disabled={busy || line.quantity <= 1} onClick={() => update(line.itemId, line.quantity - 1)}><Minus size={16} /></button>
               <output aria-label={`تعداد ${name}`}>{number(line.quantity)}</output>
-              <button type="button" className="outline" aria-label={`زیاد کردن تعداد ${name}`} disabled={busy || line.quantity >= maxQuantity || !item?.available} onClick={() => update(line.itemId, line.quantity + 1)}><Plus size={16} /></button>
+              <button type="button" className="outline" aria-label={`زیاد کردن تعداد ${name}`} disabled={busy || line.quantity >= maxQuantity || !item?.available || !limits.marketplaceEnabled || !limits.allowedCategories.includes(item.category)} onClick={() => update(line.itemId, line.quantity + 1)}><Plus size={16} /></button>
               <button type="button" className="market-remove" aria-label={`حذف ${name} از سبد`} disabled={busy} onClick={() => update(line.itemId, 0, `${name} از سبد برداشته شد.`)}>حذف</button>
             </div>
           </li>;
@@ -202,7 +219,8 @@ export default function Marketplace({ session, busy, exchange, renderStatus }: {
           <dl className="demo-summary"><div><dt>تعداد</dt><dd>{number(count)}</dd></div><div><dt>جمع تقریبی کالاها</dt><dd>{money(estimated)}</dd></div></dl>
           <p>جمع نهایی و هزینه ارسال در گام بعد از سرور میاد. مرور سبد به معنی خرید نیست.</p>
           {unavailable && <p>پیش از ادامه، کالاهای ناموجود رو بردار.</p>}
-          <button type="button" className="primary" disabled={busy || unavailable} onClick={() => void review()}>مرور نهایی سفارش</button>
+          {restricted && <p className="market-restriction">کالاهای دسته‌های غیرمجاز رو از سبد بردار.</p>}
+          <button type="button" className="primary" disabled={busy || unavailable || restricted || !limits.marketplaceEnabled} onClick={() => void review()}>مرور نهایی سفارش</button>
         </div>
       </div>}
     </section>}
@@ -213,7 +231,7 @@ export default function Marketplace({ session, busy, exchange, renderStatus }: {
       <p>با فرستادن درخواست پولی کم نمی‌شه. والد جزئیات همین سفارش رو بررسی می‌کنه. فقط بعد از تأیید والد می‌تونی پرداخت نمایشی رو جداگانه از بخش پیگیری انجام بدی.</p>
       {quote && quote.terms.total > session.balance && <p className="bank-feedback">موجودی فعلی کافی نیست. پرداخت فقط با موجودی کافی انجام می‌شه.</p>}
       <div className="bank-actions">
-        <button type="button" className="primary" disabled={busy} onClick={() => void submit()}>{draft.intent ? "بررسی دوباره همان درخواست" : "فرستادن درخواست سفارش برای والد"}</button>
+        <button type="button" className="primary" disabled={busy || (!draft.intent && (!limits.marketplaceEnabled || restricted || unavailable))} onClick={() => void submit()}>{draft.intent ? "بررسی دوباره همان درخواست" : "فرستادن درخواست سفارش برای والد"}</button>
         {!draft.intent && <button type="button" className="outline" disabled={busy} onClick={() => { setQuote(undefined); navigate("cart"); }}>برگشت و ویرایش سبد</button>}
       </div>
     </section>}
@@ -221,7 +239,7 @@ export default function Marketplace({ session, busy, exchange, renderStatus }: {
     {view === "status" && <section className="market-section">
       <h2 ref={heading} tabIndex={-1} className="market-heading">وضعیت سفارش‌های من</h2>
       <div className="bank-actions"><button type="button" className="outline" disabled={busy} onClick={() => void exchange()}>به‌روزرسانی وضعیت سفارش‌ها</button></div>
-      {renderStatus(requestId)}
+      {renderStatus(focusRequestId)}
     </section>}
   </>;
 }

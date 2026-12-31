@@ -32,7 +32,8 @@
 @keyframes bank-update { from { opacity: .6; transform: translateY(3px); } to { opacity: 1; transform: none; } }
 .bank-form, .bank-ledger { display: grid; gap: 10px; min-width: 0; }
 .bank-form label { display: grid; gap: 4px; font-weight: 700; }
-.bank-form :is(input, select) { width: 100%; min-height: 44px; min-width: 0; padding: 7px 10px; border-radius: 9px; border: 1px solid #876b51; background: #fffdfa; color: var(--ink); font: inherit; }
+.bank-form :is(input:not([type=checkbox]), select, textarea) { width: 100%; min-height: 44px; min-width: 0; padding: 7px 10px; border-radius: 9px; border: 1px solid #876b51; background: #fffdfa; color: var(--ink); font: inherit; }
+.bank-form textarea { resize: vertical; }
 .bank-form > button { justify-self: start; }
 .bank-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 9px; }
 .bank-actions [aria-pressed=true] { background: #cbe4d9; }
@@ -91,6 +92,25 @@
 .bank-world .town-viewport { height: calc(100svh - 86px); min-height: 410px; }
 .bank-world .hud-tools a { display: inline-grid; place-items: center; width: 43px; min-height: 39px; color: var(--teal-dark); background: var(--cream); border: var(--line); border-radius: 11px; }
 
+.demo-panel-heading { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 14px; }
+.demo-count { padding: 3px 10px; color: #513409; background: #ffe4a1; border: 1px solid #bb8d35; border-radius: 999px; font-weight: 750; }
+.demo-notification-list li[data-unread] { background: #f6ecd2; border-radius: 10px; border-inline-start: 4px solid #af742a; }
+.demo-notification-list li > div:first-child { min-width: min(100%, 220px); }
+.demo-notification-list li .outline { min-height: 44px; }
+.demo-parent-overview { background: #f2f4e8; border-color: #a4b692; }
+.demo-metrics { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 186px), 1fr)); gap: 8px; margin: 0; }
+.demo-metrics > div { padding: 12px; color: #fff9e7; background: #155462; border-radius: 12px; }
+.demo-metrics dt { font-size: .85rem; }
+.demo-metrics dd { margin: 3px 0 0; font-size: clamp(16px, 2.2vw, 22px); font-weight: 800; }
+.demo-caps > div { display: grid; gap: 3px; padding: 10px 12px; background: #fffaf0; border-radius: 10px; }
+.demo-caps progress { width: 100%; accent-color: var(--teal); }
+.demo-limit-fields, .demo-request-filters { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px 12px; }
+.bank-form .demo-checkbox { display: flex; align-items: center; gap: 8px; min-height: 42px; }
+.demo-checkbox input { flex: none; width: 20px; height: 20px; accent-color: var(--teal); }
+.demo-category-options { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 136px), 1fr)); gap: 0 8px; min-width: 0; padding: 4px 10px; border: 1px solid #c4a67a; border-radius: 10px; }
+.demo-category-options legend { padding-inline: 5px; font-weight: 800; }
+.demo-decision { width: 100%; padding: 12px; border: 1px solid #c1a675; border-radius: 10px; background: #f8ecd0; }
+
 @media (max-width: 640px) {
   .bank-nav { padding: 5px 10px; gap: 2px; }
   .bank-nav .bank-brand { width: 100%; justify-content: start; min-height: 34px; }
@@ -104,4 +124,8 @@
   .bank-world .hud-tools a { width: 30px; min-height: 35px; }
   .bank-world .hud-tools a svg { width: 16px; }
   .learning-compact .bank-paper { padding: 9px; }
+}
+
+@media (max-width: 420px) {
+  .demo-limit-fields, .demo-request-filters { grid-template-columns: minmax(0, 1fr); }
 }

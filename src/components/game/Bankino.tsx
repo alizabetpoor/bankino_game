@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
+import { KiteFlight } from "@/components/missions/KiteFlight";
 import { ArrowLeft, Backpack, BookOpen, Coins, Flag, LockKeyhole, MapPin, PiggyBank, RotateCcw, Settings, ShieldCheck, Smartphone, Wallet, X } from "lucide-react";
 import { useAppDispatch, useAppSelector } from "@/store/hooks";
 import { changeArea, finishActivity, placeFurniture, resetGame, saveHomePosition, savePosition, startGame, tickLife, toggleItem } from "@/store/slices/gameSlice";
@@ -175,7 +176,6 @@ function Town({ returnPlace }: { returnPlace?: ReturnPlace }) {
     else if(id==="shopping") setPanel("daily-shop");
     else if((id==="savings" || id==="budget") && skill==="savings") setPanel({ lesson: skill });
     else if(id==="security" && skill==="security") setPanel({ lesson: skill });
-    else if(id==="future" && skill==="loan") setPanel({ lesson: skill });
     else if(id==="school") setPanel("school-life");
     else {
       const p=PLACES.find(place=>place.id===id)!;
@@ -293,11 +293,18 @@ function Town({ returnPlace }: { returnPlace?: ReturnPlace }) {
       return mission.id === "shopping" ? <Shop close={close} /> : <MissionPanel key={mission.id} id={mission.id} close={close} ledger={() => setPanel("ledger")} />;
     }
     if (target.id === "savings") return <BikeStation openInventory={() => setPanel("inventory")} />;
-    if (target.id === "school") return <School close={close} />;
-    if (target.id === "future") return <><Workshop travel={() => travel("school")} /><button className="primary side-job-button" onClick={()=>setPanel({job:"delivery"})}>کار پیک شهر</button></>;
+    if (target.id === "school") return <>
+      <section className="mission-content"><h2>مدرسه مالی</h2><p>با کارت، حساب و خدمات بانکی تمرین کن و نشان مهارت بگیر.</p><Link href="/learn" className="primary">نقشه مدرسه مالی</Link></section>
+      <School close={close} />
+    </>;
+    if (target.id === "future") return <>
+      {skill === "loan" && <button className="outline" onClick={()=>setPanel({lesson:"loan"})}>تمرین بانکی: بررسی وام</button>}
+      <Workshop travel={() => travel("school")} visitPark={() => travel("park")} /><button className="primary side-job-button" onClick={()=>setPanel({job:"delivery"})}>کار پیک شهر</button>
+    </>;
     return <section className="mission-content"><h2>{target.name}</h2>
       <p>{target.id === "home" ? `خوش اومدی ${player.nickname}! از خونه می‌تونی کوله‌ات رو برداری.` :
         "یه نفس تازه کن و دور میدان بگرد. اگه دوچرخه داری، اینجا جای خوبی برای امتحانشه!"}</p>
+      {target.id === "park" && <KiteFlight />}
       <button className="primary" onClick={()=>setPanel({job:"garden"})}>کار باغبانی</button>
       <button className="outline" onClick={()=>queueActivity("water")}>آب دادن به گل‌ها</button>
       <button className="outline" onClick={close}>ادامه گردش</button>

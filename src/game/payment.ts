@@ -21,10 +21,16 @@ export function issueOtp(now: number, random: number, previous?: string): Otp {
   return { code: code === previous ? String(100000 + ((Number(code) - 99999) % 900000)) : code, expiresAt: now + OTP_DURATION };
 }
 
-export function paymentError(fields: PaymentFields, otp: Otp | null, now: number) {
+export function cardError(fields: typeof VIRTUAL_CARD) {
   if (fields.number !== VIRTUAL_CARD.number) return "شماره روی کارت بازی رو دوباره نگاه کن.";
   if (fields.cvv !== VIRTUAL_CARD.cvv) return "عدد کوچک CVV2 رو از روی کارت بازی وارد کن.";
   if (fields.expirationMonth !== VIRTUAL_CARD.expirationMonth || fields.expirationYear !== VIRTUAL_CARD.expirationYear) return "ماه و سال روی کارت بازی رو چک کن.";
+  return null;
+}
+
+export function paymentError(fields: PaymentFields, otp: Otp | null, now: number) {
+  const error = cardError(fields);
+  if (error) return error;
   if (!otp) return "اول یک رمز پویا بگیر.";
   if (now >= otp.expiresAt) return "وقت این رمز تموم شد. یه رمز تازه بگیر.";
   if (fields.otp !== otp.code) return "رمز با پیام گوشی بازی یکی نیست. دوباره نگاه کن.";

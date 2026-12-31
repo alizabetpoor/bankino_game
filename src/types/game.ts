@@ -1,3 +1,4 @@
+import type { LifeState } from "../game/life.ts";
 import type { Point } from "../game/city.ts";
 import type { ItemId } from "../game/items.ts";
 import type { Order } from "../game/payment.ts";
@@ -23,5 +24,6 @@ export interface GameState {
   order: Order | null;
   receipt: Order | null;
   paymentRuns: number;
+  life: LifeState;
   delivery: "available" | "carrying" | "delivered";
 }

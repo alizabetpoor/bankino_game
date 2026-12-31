@@ -5,6 +5,7 @@ import Link from "next/link";
 import VirtualCard from "./VirtualCard";
 import { useRouter } from "next/navigation";
 import { CheckCircle2, HelpCircle, LockKeyhole, Smartphone } from "lucide-react";
+import { FURNITURE } from "@/game/life";
 import { ITEMS } from "@/game/items";
 import { issueOtp, normalizeDigits, orderReturn, paymentError, SHOP, VIRTUAL_CARD, type Otp, type Order, type PaymentFields } from "@/game/payment";
 import { useAppSelector, useAppStore } from "@/store/hooks";
@@ -33,7 +34,7 @@ function Checkout({ order }: { order: Order }) {
   const [phone, setPhone] = useState(false);
   const [error, setError] = useState("");
   const focusArea = useRef<HTMLFormElement>(null);
-  const product = ITEMS[order.product];
+  const product = order.product === "lamp" ? {name:FURNITURE.lamp.label, purchasePrice:FURNITURE.lamp.price} : ITEMS[order.product];
 
   useEffect(() => {
     if (!otp) return;
@@ -150,7 +151,7 @@ function Checkout({ order }: { order: Order }) {
 export default function PaymentGateway() {
   const order = useAppSelector(s => s.game.order);
   const receipt = useAppSelector(s => s.game.receipt);
-  const item = receipt ? ITEMS[receipt.product] : null;
+  const item = receipt?.product === "lamp" ? {name:FURNITURE.lamp.label, purchasePrice:FURNITURE.lamp.price, image:FURNITURE.lamp.icon} : receipt ? ITEMS[receipt.product] : null;
   return <main className="gateway-shell">
     <header className="gateway-heading"><LockKeyhole /><div>
       <h1>درگاه پرداخت آموزشی بانکینو — بدون پول واقعی</h1>
@@ -161,8 +162,8 @@ export default function PaymentGateway() {
       <h2>آفرین! {receipt.practice ? "تمرین پرداخت کامل شد." : "خرید اینترنتی‌ات انجام شد."}</h2>
       <div className="ticket-product"><span>{item.image}</span><b>{item.name}</b></div><div className="order-line"><span>مبلغ پرداخت</span><b>{fa(item.purchasePrice)} سکه</b></div>
       <div className="order-line"><span>{SHOP}</span><small dir="ltr">{receipt.id.slice(0, 8).toUpperCase()}</small></div>
-      {!receipt.practice && <p>وسیله‌ات توی کوله منتظرته!</p>}
-      <Link href={orderReturn(receipt.product)} replace className="primary">{receipt.product === "bicycle" ? "بازگشت به ایستگاه" : "بازگشت به فروشگاه"}</Link>
+      {!receipt.practice && <p>{receipt.product === "lamp" ? "چراغت توی چیدمان خانه آماده‌ست!" : "وسیله‌ات توی کوله منتظرته!"}</p>}
+      <Link href={orderReturn(receipt.product)} replace className="primary">{receipt.product === "bicycle" ? "بازگشت به ایستگاه" : receipt.product === "lamp" ? "برگشت به بازی" : "بازگشت به فروشگاه"}</Link>
       <Link href="/game" replace className="outline">بازگشت به شهر</Link>
     </section> : <section className="receipt"><p>هنوز سفارشی برای پرداخت نداری.</p><Link href="/game" className="primary">بازگشت به شهر</Link></section>}
   </main>;

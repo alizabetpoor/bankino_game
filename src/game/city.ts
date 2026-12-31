@@ -27,6 +27,7 @@ export const NPCS = [
 ];
 export const entrance = (place: Place): Point => ({ x: place.x + place.w / 2, y: place.y + place.h + 24 });
 export const distance = (a: Point, b: Point) => Math.hypot(a.x - b.x, a.y - b.y);
+export const ATM = { x: 650, y: 272 };
 export const SPEED = { foot: 179, bicycle: 283 };
 
 export function walkable({ x, y }: Point) {

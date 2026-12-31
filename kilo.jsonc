@@ -1,0 +1,26 @@
+{
+  "$schema": "https://app.kilo.ai/config.json",
+  "instructions": ["AGENT_HANDOFF.md"],
+  "model": "avalai/gpt-6.2-sol",
+  "provider": {
+    "avalai": {
+      "npm": "@ai-sdk/openai-compatible",
+      "name": "AvalAI",
+      "options": {
+        "baseURL": "https://api.avalai.ir/v1",
+        "apiKey": "{file:./.env.avalai-key}"
+      },
+      "models": {
+        "gpt-6.2-sol": {
+          "name": "GPT-6.2 Sol",
+          "tool_call": true,
+          "limit": {
+            "context": 1050000,
+            "input": 922000,
+            "output": 128000
+          }
+        }
+      }
+    }
+  }
+}

@@ -1,11 +1,12 @@
 import { AVATARS, MISSIONS } from "../data/missions.ts";
 import { SPAWN, walkable } from "../game/city.ts";
 import { ITEMS, type ItemId } from "../game/items.ts";
+import { restoreLife } from "../game/life.ts";
 import type { Order } from "../game/payment.ts";
 import type { GameState } from "../types/game.ts";
 
 function validOrder(order: Order | null | undefined): order is Order {
-  return !!order && typeof order.id === "string" && (order.product === "helmet" || order.product === "light" || order.product === "bicycle") &&
+  return !!order && typeof order.id === "string" && (order.product === "helmet" || order.product === "light" || order.product === "bicycle" || order.product === "lamp") &&
     typeof order.practice === "boolean";
 }
 
@@ -33,7 +34,7 @@ export function restoreSave(value: unknown): GameState | null {
   }
   if (save.goalPurchased) inventory.bicycle ??= 1;
   return {
-    ...save, inventory,
+    ...save, inventory, life: restoreLife(save.life),
     position: save.position && walkable(save.position) ? save.position : SPAWN,
     equipped: Array.isArray(save.equipped) ? ids.filter(id => inventory[id] && save.equipped.includes(id)) : [],
     order: validOrder(save.order) ? save.order : null,

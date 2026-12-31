@@ -1,0 +1,16 @@
+export type MissionId = "bank" | "business" | "budget" | "shopping" | "security";
+export type Skill = "banking" | "earning" | "budgeting" | "payment" | "safety";
+export type Avatar = "fox" | "panda" | "cat" | "bear";
+export interface Transaction { title: string; amount: number; account: "wallet" | "savings" }
+export interface GameState {
+  version: 1;
+  player: { nickname: string; avatar: Avatar } | null;
+  wallet: number;
+  savings: number;
+  xp: number;
+  completed: MissionId[];
+  card: boolean;
+  goalPurchased: boolean;
+  transactions: Transaction[];
+  securityAttempts: number;
+}

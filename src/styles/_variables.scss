@@ -1,3 +1,58 @@
-$ink:#313247;
-$violet:#7454c6;
-$paper:#fffdf9;
+$ink: #172e47;
+$paper: #fff1d2;
+$cream: #fff8e9;
+$edge: #624232;
+$gold: #ffc638;
+$gold-light: #ffec92;
+$gold-dark: #a86319;
+$teal: #167986;
+$teal-dark: #124d5b;
+$sky: #239ed5;
+$clay: #dc7f54;
+$wood: #9c5732;
+$green: #2a6949;
+$red: #ad453e;
+
+:root {
+  --ink: #{$ink};
+  --paper: #{$paper};
+  --cream: #{$cream};
+  --edge: #{$edge};
+  --gold: #{$gold};
+  --gold-light: #{$gold-light};
+  --gold-dark: #{$gold-dark};
+  --teal: #{$teal};
+  --teal-dark: #{$teal-dark};
+  --sky: #{$sky};
+  --clay: #{$clay};
+  --wood: #{$wood};
+  --green: #{$green};
+  --red: #{$red};
+  --font: system-ui, Tahoma, Arial, sans-serif;
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 24px;
+  --radius-small: 10px;
+  --radius-panel: 22px;
+  --radius-pill: 100px;
+  --line: 2px solid var(--edge);
+  --shadow-button: inset 0 2px #fff9dbb0, 0 3px 0 #793f20;
+  --shadow-panel: 0 5px 0 #573821, 0 12px 24px #172e4738;
+}
+
+@mixin plaque {
+  background: linear-gradient(160deg, var(--cream), var(--paper));
+  border: var(--line);
+  box-shadow: var(--shadow-panel);
+  border-radius: var(--radius-panel);
+}
+
+@mixin golden-button {
+  background: linear-gradient(180deg, var(--gold-light), var(--gold) 53%, #efa620);
+  border: var(--line);
+  border-radius: var(--radius-pill);
+  color: var(--ink);
+  box-shadow: var(--shadow-button);
+}

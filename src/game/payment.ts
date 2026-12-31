@@ -1,6 +1,8 @@
 import { PRODUCTS } from "../data/missions.ts";
 
-export type ProductId = (typeof PRODUCTS)[number]["id"];
+export type ProductId = (typeof PRODUCTS)[number]["id"] | "bicycle";
+export const orderId = () => globalThis.crypto?.randomUUID?.() ?? `${Date.now()}-${Math.random().toString(36).slice(2)}`;
+export const orderReturn = (product: ProductId) => product === "bicycle" ? "/game?shop=bicycle" : "/game?shop=1";
 export type Order = { id: string; product: ProductId; practice: boolean };
 export const VIRTUAL_CARD = { number: "0000000000002048", cvv: "2048", month: "09", year: "99" };
 export const OTP_DURATION = 60_000;

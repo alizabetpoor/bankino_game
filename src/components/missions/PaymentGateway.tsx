@@ -2,10 +2,11 @@
 
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import Link from "next/link";
+import VirtualCard from "./VirtualCard";
 import { useRouter } from "next/navigation";
-import { CheckCircle2, CreditCard, HelpCircle, LockKeyhole, Smartphone } from "lucide-react";
+import { CheckCircle2, HelpCircle, LockKeyhole, Smartphone } from "lucide-react";
 import { ITEMS } from "@/game/items";
-import { issueOtp, normalizeDigits, paymentError, SHOP, VIRTUAL_CARD, type Otp, type Order, type PaymentFields } from "@/game/payment";
+import { issueOtp, normalizeDigits, orderReturn, paymentError, SHOP, VIRTUAL_CARD, type Otp, type Order, type PaymentFields } from "@/game/payment";
 import { useAppSelector, useAppStore } from "@/store/hooks";
 import { cancelOrder, settleOrder } from "@/store/slices/gameSlice";
 
@@ -18,20 +19,6 @@ const hints = [
   "رمز گوشی بازی رو قبل از تموم شدن وقت وارد کن. رمزش رو به هیچ‌کس نده.",
   "یه بار دیگه مبلغ و اسم فروشگاه رو نگاه کن. اگه درستن، پرداخت کن!",
 ];
-
-function VirtualCard({ nickname }: { nickname?: string }) {
-  return <div className="virtual-card">
-    <div><b>کارت بازی بانکینو</b><CreditCard size={22} /></div>
-    <span className="chip" aria-hidden="true">▤</span>
-    <strong dir="ltr">{VIRTUAL_CARD.number.match(/.{4}/g)?.join(" ")}</strong>
-    <div>
-      <span>{nickname}</span>
-      <span dir="ltr">CVV2 {VIRTUAL_CARD.cvv}</span>
-      <span dir="ltr">{VIRTUAL_CARD.month} / {VIRTUAL_CARD.year}</span>
-    </div>
-    <small>فقط برای بازی</small>
-  </div>;
-}
 
 function Checkout({ order }: { order: Order }) {
   const store = useAppStore();
@@ -118,7 +105,7 @@ function Checkout({ order }: { order: Order }) {
   return <>
     <div className="gateway-summary">
       <div><small>فروشگاه</small><b>{SHOP}</b></div>
-      <div><small>مبلغ سفارش</small><b>{fa(product.purchasePrice)} سکه</b></div>
+      <div><small>{order.product === "bicycle" ? "مبلغ سفارش از قلک" : "مبلغ سفارش"}</small><b>{fa(product.purchasePrice)} سکه</b></div>
       <button className="outline" type="button" onClick={enableGuide} aria-pressed={guided} disabled={guided && runs === 0}><HelpCircle size={18} /> راهنما</button>
     </div>
     {order.practice && <p className="notice">تمرین پرداخت · موجودی و کوله تغییر نمی‌کنن.</p>}
@@ -141,7 +128,7 @@ function Checkout({ order }: { order: Order }) {
         {error && <p className="notice warn" role="alert">{error}</p>}
         <div className={`gateway-buttons ${step === 5 && guided ? "field-current" : ""}`}>
           {(!guided || step !== 3) && <button className="primary" type="submit">{guided && step < 5 ? "گام بعد" : "پرداخت"}</button>}
-          <button className="outline" type="button" onClick={() => { store.dispatch(cancelOrder()); router.replace("/game?shop=1"); }}>انصراف</button>
+          <button className="outline" type="button" onClick={() => { store.dispatch(cancelOrder()); router.replace(orderReturn(order.product)); }}>انصراف</button>
         </div>
       </form>
       <aside className="gateway-aside">
@@ -169,13 +156,13 @@ export default function PaymentGateway() {
       <h1>درگاه پرداخت آموزشی بانکینو — بدون پول واقعی</h1>
       <p>فقط عددهای روی کارت بازی رو وارد کن.</p>
     </div></header>
-    {order ? <Checkout key={order.id} order={order} /> : receipt && item ? <section className="receipt">
+    {order ? <Checkout key={order.id} order={order} /> : receipt && item ? <section className="receipt paper-ticket">
       <CheckCircle2 size={54} />
       <h2>آفرین! {receipt.practice ? "تمرین پرداخت کامل شد." : "خرید اینترنتی‌ات انجام شد."}</h2>
-      <div className="order-line"><span>{item.image} {item.name}</span><b>{fa(item.purchasePrice)} سکه</b></div>
+      <div className="ticket-product"><span>{item.image}</span><b>{item.name}</b></div><div className="order-line"><span>مبلغ پرداخت</span><b>{fa(item.purchasePrice)} سکه</b></div>
       <div className="order-line"><span>{SHOP}</span><small dir="ltr">{receipt.id.slice(0, 8).toUpperCase()}</small></div>
       {!receipt.practice && <p>وسیله‌ات توی کوله منتظرته!</p>}
-      <Link href="/game?shop=1" replace className="primary">بازگشت به فروشگاه</Link>
+      <Link href={orderReturn(receipt.product)} replace className="primary">{receipt.product === "bicycle" ? "بازگشت به ایستگاه" : "بازگشت به فروشگاه"}</Link>
       <Link href="/game" replace className="outline">بازگشت به شهر</Link>
     </section> : <section className="receipt"><p>هنوز سفارشی برای پرداخت نداری.</p><Link href="/game" className="primary">بازگشت به شهر</Link></section>}
   </main>;

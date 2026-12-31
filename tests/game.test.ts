@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {restoreSave} from "../src/store/restoreSave.ts";
-import reducer,{startGame,openAccount,runBusiness,allocateBudget,beginOrder,settleOrder,answerSecurity,claimGoal,resetGame,toggleItem,savePosition} from "../src/store/slices/gameSlice.ts";
+import reducer,{startGame,openAccount,runBusiness,allocateBudget,beginOrder,settleOrder,answerSecurity,claimGoal,resetGame,toggleItem,savePosition,takeDelivery,deliverPackage,craftKite} from "../src/store/slices/gameSlice.ts";
 test("complete story, wallet and XP carry across missions",()=>{
   let s=reducer(undefined,startGame({nickname:"قهرمان",avatar:"fox"}));
   s=reducer(s,runBusiness());assert.equal(s.wallet,0);
@@ -46,4 +46,33 @@ test("position updates reject buildings and recover a completed legacy save", ()
   assert.equal(legacy?.xp, 100);
   assert.deepEqual(legacy?.equipped, []);
   assert.deepEqual(restoreSave(JSON.parse(JSON.stringify(moved)))?.position, point);
+});
+
+test("bicycle checkout spends savings once and delivery pays once", () => {
+  const started = reducer(undefined, startGame({ nickname: "کاشف", avatar: "fox" }));
+  const withCard = reducer(started, openAccount());
+  let state = reducer(withCard, beginOrder({ id: "early", product: "bicycle", practice: false }));
+  assert.equal(state.order, null);
+  state = reducer(state, takeDelivery());
+  assert.equal(state.delivery, "carrying");
+  state = reducer(state, deliverPackage());
+  const wallet = state.wallet;
+  state = reducer(state, deliverPackage());
+  assert.equal(state.wallet, wallet);
+  assert.equal(state.transactions.filter(t => t.title === "دستمزد تحویل بسته").length, 1);
+  state = reducer(state, craftKite());
+  assert.equal(reducer(state, craftKite()).inventory.kite, 1);
+
+  state = {
+    ...state, savings: 100, completed: ["bank", "business", "budget", "shopping", "security"],
+  };
+  state = reducer(state, beginOrder({ id: "bike", product: "bicycle", practice: false }));
+  assert.equal(state.order?.id, "bike");
+  state = reducer(state, settleOrder("bike"));
+  assert.equal(state.inventory.bicycle, 1);
+  assert.equal(state.savings, 0);
+  assert.equal(state.wallet, wallet);
+  assert.equal(state.receipt?.product, "bicycle");
+  assert.equal(reducer(state, settleOrder("bike")).transactions.length, state.transactions.length);
+  assert.equal(restoreSave(state)?.delivery, "delivered");
 });

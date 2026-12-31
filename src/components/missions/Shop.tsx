@@ -5,14 +5,15 @@ import { useRouter } from "next/navigation";
 import { ArrowLeft, ShoppingBasket, Store } from "lucide-react";
 import { GOAL_PRICE, PRODUCTS } from "@/data/missions";
 import { beginOrder } from "@/store/slices/gameSlice";
-import { useAppStore } from "@/store/hooks";
+import { useAppSelector, useAppStore } from "@/store/hooks";
+import { orderId } from "@/game/payment";
 import type { ProductId } from "@/game/payment";
 
 const fa = (value: number) => value.toLocaleString("fa-IR");
 
 export default function Shop({ close }: { close: () => void }) {
   const store = useAppStore();
-  const game = store.getState().game;
+  const game = useAppSelector(s => s.game);
   const practice = game.completed.includes("shopping");
   const router = useRouter();
   const [product, setProduct] = useState<ProductId>("helmet");
@@ -22,7 +23,7 @@ export default function Shop({ close }: { close: () => void }) {
   const saved = game.goalPurchased ? GOAL_PRICE : Math.min(GOAL_PRICE, game.savings);
 
   function checkout() {
-    const id = globalThis.crypto?.randomUUID?.() ?? `${Date.now()}-${Math.random().toString(36).slice(2)}`;
+    const id = orderId();
     store.dispatch(beginOrder({ id, product, practice }));
     if (store.getState().game.order?.id !== id) {
       setFeedback("سفارش باز نشد. موجودی یا سفارش قبلی‌ات رو بررسی کن.");
@@ -57,8 +58,7 @@ export default function Shop({ close }: { close: () => void }) {
       <button className="outline" onClick={() => { setFeedback(""); setStage("catalog"); }}>برگشت</button>
     </> : <>
       <h3>سبد خرید</h3>
-      <div className="order-line"><span>{item.emoji} {item.name} × ۱</span><b>{fa(item.price)} سکه</b></div>
-      <div className="order-line"><b>مبلغ نهایی</b><b>{fa(item.price)} سکه</b></div>
+      <div className="paper-ticket"><div className="ticket-product"><span>{item.emoji}</span><b>{item.name} × ۱</b></div><div className="order-line"><b>مبلغ نهایی</b><b>{fa(item.price)} سکه</b></div></div>
       <button className="primary" onClick={checkout}>تأیید سفارش و رفتن به درگاه <ArrowLeft size={18} /></button>
       <button className="outline" onClick={() => { setFeedback(""); setStage("catalog"); }}>تغییر سبد</button>
     </>}

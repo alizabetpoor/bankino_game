@@ -8,8 +8,8 @@ import type { Avatar } from "@/types/game";
 
 export type CityTarget = { id: PlaceId; name: string } | { id: `npc-${number}`; name: string; text: string };
 type Props = {
-  start: Point; avatar: Avatar; bike: boolean; helmet: boolean; light: boolean; paused: boolean;
-  objective: PlaceId | null; onPosition: (p: Point) => void; onEnter: (target: CityTarget) => void;
+  start: Point; avatar: Avatar; bike: boolean; helmet: boolean; light: boolean; kite: boolean; packageHeld: boolean; paused: boolean;
+  objective: PlaceId | null; destination: { id: PlaceId } | null; onPosition: (p: Point) => void; onEnter: (target: CityTarget) => void;
 };
 
 const DIRECTIONS: Record<string, Point> = {
@@ -47,6 +47,7 @@ export default function City(props: Props) {
   const control = useRef(new Set<string>());
   const enter = useRef(() => {});
   const tap = useRef<(p: Point) => void>(() => {});
+  const guide = useRef<(id: PlaceId) => void>(() => {});
   const nudge = useRef<(direction: Point) => void>(() => {});
   const [target, setTarget] = useState<CityTarget | null>(null);
   const [zoomedOut, setZoomedOut] = useState(false);
@@ -54,6 +55,7 @@ export default function City(props: Props) {
   const pressedAt = useRef(0);
 
   useEffect(() => { live.current = props; }, [props]);
+  useEffect(() => { if (props.destination) guide.current(props.destination.id); }, [props.destination]);
 
   useEffect(() => {
     const node = canvas.current;
@@ -119,6 +121,10 @@ export default function City(props: Props) {
       if (world.x < 0 || world.x > WORLD.w || world.y < 0 || world.y > WORLD.h) return;
       const building = PLACES.find(place => place.h && world.x >= place.x && world.x <= place.x + place.w && world.y >= place.y && world.y <= place.y + place.h);
       path = route(point, building ? entrance(building) : world);
+    };
+    guide.current = id => {
+      const p = PLACES.find(place => place.id === id);
+      if (p) path = route(point, entrance(p));
     };
     nudge.current = d => { path = route(point, { x: point.x + d.x * 32, y: point.y + d.y * 32 }); };
 
@@ -203,7 +209,7 @@ export default function City(props: Props) {
       const actors: Parameters<typeof person>[1][] = NPCS.map((n, i) => ({
         at: npcPoints[i], color: n.color, angle: Math.cos(t * .7 + i) > 0 ? 0 : Math.PI, moving: !reduced.matches,
       }));
-      actors.push({ at: point, avatar: state.avatar, color: "#7860a9", angle, moving, bike: state.bike, helmet: state.helmet, light: state.light });
+      actors.push({ at: point, avatar: state.avatar, color: "#c44f46", angle, moving, bike: state.bike, helmet: state.helmet, light: state.light, kite: state.kite, packageHeld: state.packageHeld });
       for (const actor of actors.sort((a, b) => a.at.y - b.at.y)) person(c, actor, t);
       const objective = PLACES.find(p => p.id === state.objective);
       if (objective) {
@@ -223,10 +229,15 @@ export default function City(props: Props) {
       }
       for (let i = 0; i < npcPoints.length; i++) pin(c, { x: npcPoints[i].x, y: npcPoints[i].y - 63 }, "؟", "#6f6499", t);
       if (place) pin(c, { x: entrance(place).x, y: entrance(place).y - 69 }, "↵", "#557e63", t);
-      const destination = path.at(-1);
-      if (destination) {
-        c.beginPath(); c.ellipse(destination.x, destination.y, 13, 8, 0, 0, 2 * Math.PI);
-        c.strokeStyle = "#fff2bd"; c.lineWidth = 3; c.stroke();
+      if (path.length) {
+        c.beginPath();
+        c.moveTo(point.x, point.y);
+        for (const step of path) c.lineTo(step.x, step.y);
+        c.strokeStyle = "#ffcc55";
+        c.lineWidth = 4;
+        c.setLineDash([6, 12]);
+        c.stroke();
+        c.setLineDash([]);
       }
       if (now - lastMini > 85) {
         lastMini = now;

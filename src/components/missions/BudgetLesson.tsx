@@ -19,7 +19,7 @@ const boxes = [
   { title: "پولی که برای بعد نگه می‌دارم", image: "🐷 🚲" },
 ];
 
-export default function BudgetLesson() {
+export default function BudgetLesson({ practice, finishPractice }: { practice: boolean; finishPractice: () => void }) {
   const wallet = useAppSelector(s => s.game.wallet);
   const dispatch = useAppDispatch();
   const [step, setStep] = useState(0);
@@ -63,7 +63,7 @@ export default function BudgetLesson() {
         : "آفرین! برای وسایل لازم و دوچرخه‌ات پول کنار گذاشتی.");
       setReviewed(true);
     }}>ببینم چه شد</button>
-    {reviewed && <button className="outline" onClick={() => setStep(5)}>حالا با سکه‌های شهر</button>}
+    {reviewed && <button className="outline" onClick={practice ? finishPractice : () => setStep(5)}>{practice ? "پایان تمرین" : "حالا با سکه‌های شهر"}</button>}
   </>;
 
   return <>

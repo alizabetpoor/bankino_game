@@ -1,0 +1,301 @@
+@use "variables" as *;
+
+.welcome-shell {
+  display: grid;
+  align-items: center;
+  min-height: 100svh;
+  width: min(100% - 38px, 1440px);
+}
+.welcome {
+  min-height: 0;
+  gap: var(--space-4);
+  grid-template-columns: minmax(295px, .75fr) minmax(0, 1.65fr);
+  padding: 18px 0;
+}
+.welcome-form {
+  @include plaque;
+  position: relative;
+  padding: clamp(18px, 3vw, 40px);
+}
+.welcome-form .bankino-logo { margin: 0 0 14px; }
+.welcome h1 { font-size: clamp(24px, 3.2vw, 49px); font-weight: 900; letter-spacing: -.05em; }
+.welcome p { color: var(--ink); margin: var(--space-2) 0 var(--space-4); }
+.avatar-list button { background: var(--cream); border-color: #b39366; box-shadow: 0 2px 0 #d5ab73; }
+.avatar-list button.selected { background: #ffe392; border-color: var(--gold-dark); box-shadow: 0 3px 0 var(--gold-dark); }
+.welcome input { border: 1px solid #aa8c66; background: var(--cream); }
+.town-preview {
+  background: #3ab4da url("/images/brand/coastal-plaza.webp") center center / cover no-repeat;
+  min-height: clamp(450px, 73svh, 760px);
+  border: var(--line); box-shadow: var(--shadow-panel); border-radius: var(--radius-panel);
+}
+.town-preview > .welcome-avatar {
+  position: absolute; width: clamp(72px, 11vw, 124px); height: auto; aspect-ratio: 1;
+  bottom: 11%; left: 36%; pointer-events: none; object-fit: contain;
+}
+.town-preview > span { border: var(--line); background: var(--paper); color: var(--ink); }
+
+.play-shell { width: min(100% - 22px, 1640px); padding: 10px 0 14px; }
+.town-viewport {
+  height: calc(100svh - 25px); min-height: 440px; border: 2px solid #704f36; border-radius: var(--radius-panel);
+  box-shadow: 0 5px 0 #ba8c59, 0 8px 26px #40271e31;
+}
+.game-hud {
+  position: absolute; z-index: 2; inset: 12px 12px auto;
+  min-height: 0; padding: 0; margin: 0; border: 0; background: transparent; box-shadow: none;
+  gap: var(--space-2); pointer-events: none;
+}
+.game-hud button { pointer-events: auto; }
+.player-tag {
+  @include plaque;
+  padding: 3px 6px 3px 10px;
+  border-radius: var(--radius-pill); box-shadow: 0 3px 0 #61452f70;
+}
+.player-tag > span { border-radius: 50%; width: 40px; height: 40px; background: #ffd762; border-color: var(--gold-dark); }
+.player-tag progress { accent-color: var(--teal); margin-bottom: 4px; }
+.game-balances button, .hud-tools button {
+  @include golden-button;
+  box-shadow: 0 3px 0 #704725a8;
+  min-height: 43px;
+}
+.game-balances button { background: var(--paper); color: var(--ink); }
+.game-balances button:nth-child(2) { background: var(--paper); border-color: var(--edge); }
+.game-balances button:nth-child(2) svg { color: var(--teal-dark); }
+.hud-tools button { width: 43px; }
+.hud-tools button:first-child { color: #883b2e; }
+.minimap {
+  left: auto; right: 12px; top: 74px; padding: 5px;
+  border: var(--line); border-radius: 50%;
+  box-shadow: 0 3px 0 #65442ca0;
+  background: var(--paper);
+}
+.minimap canvas { width: 104px; height: 86px; border-radius: 50%; }
+.minimap button { left: -1px; bottom: -3px; border: var(--line); border-radius: 50%; background: var(--paper); color: var(--teal-dark); }
+.city-controls button { border-color: var(--edge); color: var(--ink); background: #fff3d4ec; }
+.quest-chip {
+  inset: auto auto 50px 50%; transform: translateX(-50%);
+  display: flex; justify-content: center; gap: var(--space-2);
+  width: max-content; max-width: 62%; padding: 7px 11px;
+  background: var(--paper); color: var(--ink);
+  border: var(--line); border-radius: var(--radius-pill); box-shadow: 0 3px 0 #714b2f80;
+  pointer-events: auto; font-weight: 850;
+  svg { color: var(--gold-dark); flex-shrink: 0; }
+}
+.quest-chip > span { display: inline; border-radius: 0; width: auto; height: auto; background: none; font-size: inherit; }
+.enter-place {
+  inset: auto 50% 107px auto;
+  background: var(--teal-dark); color: var(--cream); border-color: #f4d488;
+  box-shadow: 0 4px 0 #18394780;
+}
+.enter-place span { color: var(--paper); }
+.enter-place kbd { border-color: #90b9ae; }
+.reward-toast { bottom: 166px; color: var(--ink); background: var(--gold-light); border: var(--line); }
+.town-strip { background: #1d5e60e8; color: var(--cream); }
+
+.town-dialog { max-width: min(95vw, 690px); }
+.modal::backdrop { background: #112d45aa; backdrop-filter: blur(2px); }
+.modal-inner {
+  @include plaque;
+  padding: var(--space-5);
+  box-shadow: inset 0 0 0 5px #f4d9a8, inset 0 0 0 6px #cb9354;
+}
+.mission-content { gap: var(--space-3); }
+.mission-content h2, .ledger h2 { font-size: clamp(22px, 3vw, 29px); font-weight: 900; }
+.close-btn { z-index: 3; background: var(--cream); border: var(--line); color: var(--teal-dark); }
+.mission-heading {
+  background: #f8dfac;
+  border: 1px solid #cc965c; border-radius: var(--radius-panel); padding: 8px 8px 8px 48px;
+}
+.mission-emoji {
+  background: #ffcd60; border: var(--line); border-radius: 50%; box-shadow: inset 0 2px #fff3a9;
+}
+.mission-xp, .price-plaque { background: var(--cream); border: 1px solid var(--gold-dark); border-radius: var(--radius-pill); padding: 4px 8px; display: inline-flex; gap: 5px; align-items: center; font-size: 12px; font-weight: 800; white-space: nowrap; }
+.mission-xp { margin-inline-start: auto; }
+.mission-xp svg, .price-plaque svg { color: var(--gold-dark); }
+.mission-content > p { color: var(--ink); }
+.success-icon {
+  width: 78px; height: 78px; background: var(--gold); border: 4px double var(--gold-dark);
+  color: #673c18; box-shadow: 0 0 0 5px #ffefb8;
+  animation: badge-pop .35s ease-out both;
+}
+@keyframes badge-pop { from { opacity: .5; transform: scale(.74); } to { opacity: 1; transform: scale(1); } }
+.notice { background: #e7f2ce; color: #234f38; border: 1px solid #a7b87d; }
+.notice.warn { background: #ffe5ce; color: #772f28; border-color: #d69170; }
+.options button, .product-grid button {
+  border-color: #bd8f53; background: var(--cream); color: var(--ink);
+}
+.options button.selected, .product-grid button.selected { background: #ffe49a; border-color: var(--gold-dark); box-shadow: 0 2px 0 #b77632; }
+.options button:hover, .product-grid button:hover { border-color: var(--gold-dark); }
+.amount-options { display: flex; flex-wrap: wrap; }
+.amount-options button { flex: 1; justify-content: center; text-align: center; border-radius: var(--radius-pill); }
+.lemonade-awning {
+  display: flex; align-items: center; justify-content: center; gap: 18px;
+  padding: 16px 8px; border: var(--line); border-radius: var(--radius-small);
+  background: repeating-linear-gradient(105deg, #ddf5d6 0 25px, #85ba86 26px 52px);
+  strong { @include plaque; padding: 3px 15px; box-shadow: 0 2px 0 #776543; }
+  span { font-size: 27px; }
+}
+.equation > span { background: #fff3d3; border: 1px solid #cb955d; }
+.equation > span:nth-child(2) { border: 0; }
+.coin-tray { border: var(--line); background: #fff0b9; }
+.lesson-step { background: #275b4d; padding: 18px; border: 6px ridge #bb8352; color: var(--cream); border-radius: var(--radius-small); }
+.lesson-picture { color: var(--ink); background: #e9f1d3; }
+.lesson-dots .lit { background: var(--gold); }
+.money-boxes section {
+  --chest: #7d9a50;
+  --chest-dark: #4b6538;
+  border: 3px solid var(--chest-dark);
+  border-radius: 15px 15px 9px 9px;
+  background: linear-gradient(180deg, #fff4d9 0 38%, var(--chest) 38% 100%);
+  box-shadow: inset 0 0 0 2px #fffffa44, 0 4px 0 var(--chest-dark);
+  padding: 9px 4px 7px;
+}
+.money-boxes section:nth-child(2) { --chest: #d07958; --chest-dark: #8c4c35; background: linear-gradient(180deg, #fbdec5 0 38%, var(--chest) 38% 100%); }
+.money-boxes section:nth-child(3) { --chest: #53aab0; --chest-dark: #236679; background: linear-gradient(180deg, #d6f1e2 0 38%, var(--chest) 38% 100%); }
+.money-boxes section > b { padding: 4px; background: var(--cream); border: 1px solid var(--chest-dark); border-radius: 8px; color: var(--ink); }
+.money-boxes strong { color: #122d44; background: #ffe49a; border-radius: var(--radius-pill); min-width: 32px; }
+.coin-controls button { @include golden-button; font-weight: 900; }
+.range-label input { accent-color: var(--teal); }
+
+.atlas-board {
+  background: linear-gradient(#fff1d2de, #ffe6b4e8), url("/images/brand/coastal-plaza.webp") center 68% / cover;
+  border: 8px ridge #ab7042; border-radius: 18px; padding: 15px 8px 10px;
+}
+.atlas-route { position: relative; list-style: none; padding: 0; margin: 0; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 4px; }
+.atlas-route::before { content: ""; position: absolute; border-top: 3px dashed var(--red); inset: 31px 8% auto; }
+.atlas-route li { z-index: 1; min-width: 0; }
+.atlas-route button { display: grid; justify-items: center; align-content: start; gap: 3px; width: 100%; padding: 2px 0; background: transparent; border: 0; text-align: center; line-height: 1.35; }
+.node-icon { width: 54px; aspect-ratio: 1; display: grid; place-items: center; position: relative; background: #ffe4a0; border: var(--line); border-radius: 45%; font-size: 25px; box-shadow: 0 2px 0 var(--gold-dark); }
+.node-icon i { position: absolute; display: grid; place-items: center; bottom: -5px; right: -5px; background: #f4e3bf; color: var(--ink); border: 1px solid var(--edge); border-radius: 50%; padding: 3px; }
+.node-icon svg { width: 13px; height: 13px; }
+.atlas-route [data-status="active"] .node-icon { background: var(--gold); animation: node-unlock .6s ease-out both; outline: 3px solid #e4a3447a; }
+@keyframes node-unlock { 45% { transform: scale(1.13) rotate(-6deg); } }
+.atlas-route [data-status="done"] .node-icon i { background: #ddedbc; color: #275536; }
+.atlas-route [data-status="locked"] .node-icon { background: #e9ddc0; filter: saturate(.35); }
+.atlas-route b { font-size: 13px; margin-top: 2px; }
+.atlas-route small, .node-award { font-size: 11px; }
+.node-award { display: flex; align-items: center; justify-content: center; color: #704317; gap: 2px; }
+.atlas-guide, .atlas-progress { display: flex; align-items: center; flex-wrap: wrap; gap: var(--space-2); }
+.atlas-guide span { font-size: 25px; }
+.atlas-progress progress { flex: 1; min-width: 70px; }
+.mission-atlas details { background: #f8e9c6; border-radius: var(--radius-small); padding: 7px 10px; }
+.mission-atlas summary { cursor: pointer; font-weight: 750; }
+
+.account-book { border-inline: 5px double var(--teal-dark); border-radius: 15px; padding: 0 12px 10px; }
+.ledger-balances > div { background: var(--cream); border: 1px solid #bb8c51; }
+.ledger-balances svg, .atlas-progress svg { vertical-align: middle; color: var(--gold-dark); }
+.book-goal { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 12px; }
+.book-goal progress { flex: 1; min-width: 68px; }
+.ledger-filters { display: flex; gap: 6px; flex-wrap: wrap; }
+.ledger-filters :is(.primary, .outline) { min-height: 37px; padding: 2px 13px; }
+.ledger-row { border-color: #dfc59c; }
+.backpack-scene {
+  border: 4px solid #78332b; border-radius: 35px 35px 22px 22px; background: #b64b42;
+  box-shadow: inset 0 0 0 4px #d97763; padding: 12px;
+}
+.backpack-scene h2 {
+  align-self: start; background: var(--paper); border: var(--line); border-radius: 14px; color: var(--ink); padding: 4px 10px;
+}
+.backpack-scene .inventory-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.backpack-scene .inventory-grid button, .empty-slot {
+  background: #ffeac0; border: 2px dashed #aa7446; min-height: 80px; border-radius: 12px;
+}
+.backpack-scene .inventory-grid button[aria-pressed="true"] { border-color: #6a452d; border-style: solid; background: #ffda69; }
+.backpack-scene .inventory-grid button span { font-size: 31px; }
+.backpack-scene > p:not(.notice), .backpack-scene > small { color: #fff9e9; }
+.backpack-scene > .notice { color: #283f24; }
+
+.chalkboard { padding: 14px; background: #215648; border: 7px ridge #bf804e; border-radius: 10px; color: var(--cream); text-align: center; }
+.chalkboard h3, .security-vault h3 { justify-content: center; font-size: 23px; }
+.picture-options { display: flex; flex-wrap: wrap; gap: 7px; justify-content: center; margin-top: 8px; }
+.picture-options button { flex: 1 1 110px; }
+.workshop-table {
+  display: flex; align-items: center; justify-content: space-evenly; min-height: 115px; padding: 13px;
+  background: repeating-linear-gradient(6deg, #b67748 0 27px, #ac6840 28px 30px, #c38553 31px 63px);
+  border: var(--line); border-radius: 12px; font-size: 31px;
+}
+.workshop-table span:nth-child(2) { font-size: 68px; }
+.delivery-card { border: 1px solid #bc975e; padding: 10px; background: #f8e3b2; border-radius: 13px; }
+.delivery-card p { margin-bottom: 7px; }
+.security-vault { background: var(--teal-dark); color: var(--cream); border: 6px ridge #4897a0; border-radius: 40px 40px 12px 12px; padding: 9px; }
+.security-vault .equation span { margin-top: 8px; color: var(--ink); }
+.security-vault .equation span:nth-child(2) { color: var(--cream); }
+.bike-hero {
+  display: grid; justify-items: center; align-items: center; color: #145e62;
+  padding: 18px 8px 9px; gap: 5px; min-height: 166px;
+  background: radial-gradient(ellipse at 50% 25%, #f9f0b5, #e1b478 65%, #a9653d);
+  border: 3px solid #895338; border-radius: var(--radius-panel);
+}
+.bike-preview { background: #f7e7b6; border: 1px solid #bd8f53; }
+.paper-ticket { background: #fff7df; border: 2px dashed #b27b48; border-radius: 13px; padding: 12px; }
+.ticket-product { display: flex; align-items: center; justify-content: center; gap: 10px; }
+.ticket-product span { font-size: 32px; }
+
+body:has(.gateway-shell) {
+  background: linear-gradient(#172e472d, #172e4770), url("/images/brand/coastal-plaza.webp") center / cover fixed no-repeat;
+  background-color: var(--teal-dark);
+}
+.gateway-shell {
+  @include plaque;
+  width: min(100% - 28px, 980px);
+  background: #fff1d2f5;
+}
+.gateway-heading {
+  justify-content: center; text-align: center; background: var(--paper); color: var(--ink);
+  border-bottom: 3px double #b47e45; padding: 13px 15px;
+}
+.gateway-heading h1 { font-weight: 900; }
+.gateway-heading p { color: var(--red); font-weight: 800; }
+.gateway-summary { background: #f4daa1; border-bottom: 1px solid #ce9c62; }
+.gateway-form { background: var(--cream); border: var(--line); border-radius: var(--radius-panel); padding: 11px; box-shadow: 0 3px 0 #b28452; }
+.gateway-form .field-current { background: #fff0ba; border-color: #c08936; box-shadow: inset 0 0 0 1px #ffd457; }
+.gateway-guide { background: #f8e1ae; }
+.gateway-form fieldset input { background: #fffdf2; border-color: #b2946e; }
+.gateway-form input#otp { font: 800 17px/1.5 monospace; letter-spacing: .24em; }
+.virtual-card { position: relative; overflow: hidden; background: linear-gradient(125deg,#2c9b9d,#07536a); border: 2px solid #143f55; box-shadow: 0 5px 0 #164b59; }
+.virtual-card::after {
+  content: ""; position: absolute; border: 4px solid #b5f2d077; width: 130%; height: 60%;
+  border-radius: 50%; left: -18%; bottom: -31%; pointer-events: none;
+}
+.virtual-card small { color: #d3f0e2; }
+.card-medal { position: absolute; top: 31px; left: 44%; border: 2px solid #ffdb77; box-shadow: 0 1px 0 #4c2b17; background: #f4b52f; border-radius: 50%; color: #7e4c15; width: 32px; text-align: center; }
+.otp-phone { border-color: #155e6f; background: #70bdbe; box-shadow: 0 3px 0 #16474f; }
+.otp-message { background: #fff8df; border: 1px solid #2e6572; }
+.otp-message strong { color: var(--ink); background: #ffce58; border-radius: var(--radius-small); padding: 2px 7px; }
+.receipt { margin: 15px auto; width: min(94%, 465px); }
+.receipt > svg { color: var(--green); animation: badge-pop .4s ease both; }
+
+@media (max-width: 760px) {
+  .welcome { grid-template-columns: 1fr; gap: 10px; }
+  .welcome-form .bankino-logo { width: 90px; margin: 0 auto 5px; }
+  .welcome h1 { font-size: clamp(23px, 6vw, 34px); }
+  .town-preview { min-height: 210px; }
+  .play-shell { padding-top: 6px; }
+  .town-viewport { height: calc(100svh - 17px); min-height: 400px; }
+  .game-hud { inset: 7px 6px auto; gap: 4px; }
+  .player-tag { padding: 2px 4px; gap: 4px; }
+  .player-tag > span { width: 30px; height: 30px; }
+  .player-tag b { max-width: 54px; }
+  .game-balances button, .hud-tools button { min-height: 37px; }
+  .hud-tools button { width: 33px; }
+  .minimap { right: 6px; top: 58px; }
+  .minimap canvas { width: 81px; height: 68px; }
+  .quest-chip { inset: auto 8px 39px auto; transform: none; max-width: calc(100% - 155px); min-height: 38px; gap: 4px; font-size: 12px; }
+  .enter-place { bottom: 87px; }
+  .modal-inner { padding: 14px; }
+  .mission-heading { padding-left: 35px; }
+  .mission-emoji { width: 43px; height: 43px; }
+}
+@media (max-width: 430px) {
+  .atlas-route { grid-template-columns: 1fr; gap: 6px; padding: 0 4px; }
+  .atlas-route::before { inset: 14px 31px 14px auto; border-top: 0; border-inline-start: 2px dashed var(--red); }
+  .atlas-route button { grid-template-columns: 52px 1fr auto; justify-items: start; align-items: center; text-align: right; gap: 3px 8px; }
+  .node-icon { grid-area: 1 / 1 / 3; width: 47px; font-size: 22px; }
+  .atlas-route small { grid-area: 2 / 2; }
+  .node-award { grid-area: 1 / 3 / span 2; }
+  .mission-xp { font-size: 11px; padding: 3px 5px; }
+  .game-balances button { font-size: 13px; }
+}
+@media (max-width: 365px) {
+  .player-tag b { max-width: 40px; }
+  .hud-tools button { width: 27px; }
+}

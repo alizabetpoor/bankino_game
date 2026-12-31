@@ -23,4 +23,5 @@ export interface GameState {
   order: Order | null;
   receipt: Order | null;
   paymentRuns: number;
+  delivery: "available" | "carrying" | "delivered";
 }

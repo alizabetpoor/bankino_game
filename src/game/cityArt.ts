@@ -4,15 +4,15 @@ import type { Avatar } from "../types/game.ts";
 type Ctx = CanvasRenderingContext2D;
 type Palette = { roof: string; upper: string; wall: string; trim: string; door: string };
 const PALETTES: Record<string, Palette> = {
-  home: { roof: "#bb5348", upper: "#e77e67", wall: "#f6d5aa", trim: "#fff1c8", door: "#84563b" },
-  bank: { roof: "#545282", upper: "#8183af", wall: "#e0d9eb", trim: "#fcf2dc", door: "#536c88" },
-  school: { roof: "#367b76", upper: "#5da59a", wall: "#f5d6a0", trim: "#fdf1c8", door: "#5c846f" },
-  business: { roof: "#d68a36", upper: "#f7c861", wall: "#f7e3ab", trim: "#fff4d0", door: "#875934" },
-  budget: { roof: "#ac5574", upper: "#dc8aa4", wall: "#f4cabf", trim: "#fff0d6", door: "#a56574" },
-  shopping: { roof: "#3d7495", upper: "#67a6bf", wall: "#f6dda9", trim: "#ffeed0", door: "#416e80" },
-  security: { roof: "#465a8e", upper: "#7387bb", wall: "#d9d8e6", trim: "#f5efd8", door: "#4b5c7d" },
-  savings: { roof: "#a3573f", upper: "#d89062", wall: "#e9c391", trim: "#f9e8ba", door: "#795747" },
-  future: { roof: "#69654e", upper: "#9b9475", wall: "#d5bc8e", trim: "#f4dfb6", door: "#716352" },
+  home: { roof: "#903f2b", upper: "#d97b4e", wall: "#f6d5aa", trim: "#fff1c8", door: "#287580" },
+  bank: { roof: "#9a5031", upper: "#e09058", wall: "#eddbb6", trim: "#fcf2dc", door: "#147b84" },
+  school: { roof: "#97462c", upper: "#e38c57", wall: "#f5d6a0", trim: "#fdf1c8", door: "#287d78" },
+  business: { roof: "#925421", upper: "#e7a349", wall: "#f7e3ab", trim: "#fff4d0", door: "#875934" },
+  budget: { roof: "#9d3e2d", upper: "#db8059", wall: "#f1cf9f", trim: "#fff0d6", door: "#107480" },
+  shopping: { roof: "#1d5f66", upper: "#359da0", wall: "#f6dda9", trim: "#ffeed0", door: "#14646b" },
+  security: { roof: "#174e67", upper: "#408e96", wall: "#dfd9c0", trim: "#f5efd8", door: "#245f6b" },
+  savings: { roof: "#885032", upper: "#bf7143", wall: "#e9c391", trim: "#f9e8ba", door: "#356f68" },
+  future: { roof: "#724226", upper: "#a5683f", wall: "#e4c18d", trim: "#f4dfb6", door: "#406766" },
 };
 
 function box(c: Ctx, x: number, y: number, w: number, h: number, r: number, color: string) {
@@ -63,15 +63,19 @@ function tree(c: Ctx, x: number, y: number, size: number, variant: number) {
   c.scale(size, size);
   orb(c, 12, 0, 30, 11, "#41664b42");
   box(c, -5, -31, 11, 33, 4, "#865b43");
-  const dark = variant ? "#47895b" : "#35795c";
-  const mid = variant ? "#65a65b" : "#50936a";
-  const light = variant ? "#99c56a" : "#76af7a";
+  const dark = variant ? "#397046" : "#2b6b56";
+  const mid = variant ? "#649b46" : "#418e62";
+  const light = variant ? "#a7bd4c" : "#80ad66";
   orb(c, 0, -30, 26, 22, dark);
   orb(c, -18, -38, 17, 18, mid);
   orb(c, 17, -40, 17, 19, dark);
   orb(c, 0, -53, 24, 21, mid);
   orb(c, -8, -58, 15, 9, light);
   orb(c, -23, -42, 7, 5, light);
+  if (variant) for (const [px, py] of [[-19,-41], [3,-63], [16,-50], [10,-35], [-9,-29]]) {
+    orb(c, px, py, 4.7, 4.7, "#b36b28");
+    orb(c, px - 1, py - 1, 3.6, 3.6, "#f5ad3b");
+  }
   c.restore();
 }
 
@@ -144,6 +148,25 @@ function building(c: Ctx, p: Place) {
     box(c, x + w - 44, y + 4, 19, 28, 4, palette.wall);
     box(c, x + w - 47, y, 25, 8, 3, palette.trim);
   }
+  c.save();
+  c.beginPath();
+  if (gable) {
+    c.moveTo(x - 5, front); c.lineTo(x + 31, y + 24); c.lineTo(x + w / 2, y - 2);
+    c.lineTo(x + w - 26, y + 25); c.lineTo(x + w + 7, front); c.closePath();
+  } else c.roundRect(x, y, w, front - y, 9);
+  c.clip();
+  for (let row = y + 11; row < front; row += 11) {
+    line(c, [x, row, x + w, row], "#5c30263e", 1.4);
+    for (let tile = x + (row % 13); tile < x + w; tile += 16) {
+      line(c, [tile, row, tile - 4, row - 10], "#5c30264d", 1.2);
+    }
+  }
+  c.restore();
+  if (p.id === "bank") {
+    orb(c, x + w / 2, y + 20, 17, 16, "#9a5d19");
+    orb(c, x + w / 2, y + 19, 13, 12, "#ffd269");
+    label(c, "★", x + w / 2, y + 19, 14, "#9b5b28");
+  }
   box(c, x - 10, front - 2, w + 20, 10, 4, palette.roof);
   if (p.id === "shopping" || p.id === "business" || p.id === "savings") {
     for (let i = 0; i < 9; i++) {
@@ -163,8 +186,14 @@ function building(c: Ctx, p: Place) {
 }
 
 export function paintTown(c: Ctx) {
-  c.fillStyle = "#b9d695";
+  c.fillStyle = "#b5d18c";
   c.fillRect(0, 0, WORLD.w, WORLD.h);
+  for (const x of [0, 1062]) {
+    const w = x ? WORLD.w - x : 348;
+    box(c, x, 0, w, 18, 0, "#278bba");
+    line(c, [x, 17, x + w, 17], "#e1c79a", 3);
+    for (let j = x + 13; j < x + w - 11; j += 31) line(c, [j, 6 + j % 4, j + 12, 6 + j % 4], "#82d7db", 1.5);
+  }
   for (let y = 17; y < WORLD.h; y += 24) for (let x = 14; x < WORLD.w; x += 24) {
     const n = (x * 173 + y * 317 + x * y) % 97;
     if (n < 37) {
@@ -177,7 +206,11 @@ export function paintTown(c: Ctx) {
     box(c, 0, y - 41, WORLD.w, 82, 0, "#e1cfa0");
     box(c, 0, y - 34, WORLD.w, 68, 0, "#ede1b5");
     box(c, 0, y - 25, WORLD.w, 50, 0, "#c8ada0");
-    box(c, 0, y - 21, WORLD.w, 42, 0, "#d8bdb0");
+    box(c, 0, y - 21, WORLD.w, 42, 0, "#dbb49b");
+    for (let row = y - 17; row < y + 22; row += 10) {
+      line(c, [0, row, WORLD.w, row], "#936b572c", 1);
+      for (let tile = row % 29; tile < WORLD.w; tile += 32) line(c, [tile, row - 8, tile, row], "#936b5744", 1);
+    }
     for (let x = 18; x < WORLD.w; x += 46) line(c, [x, y, x + 16, y], "#f4e3bf", 2);
   }
   for (const x of [365, 750, 1128]) {
@@ -202,6 +235,10 @@ export function paintTown(c: Ctx) {
   orb(c, 750, 474, 127, 123, "#d9c595");
   orb(c, 750, 474, 116, 113, "#ebd9b2");
   orb(c, 750, 474, 79, 78, "#e3cda2");
+  for (let i = 0; i < 30; i++) {
+    const a = i * Math.PI / 15;
+    flower(c, 750 + Math.cos(a) * 55, 444 + Math.sin(a) * 43, i % 2 ? "#ea7890" : "#e4bd49");
+  }
   orb(c, 750, 449, 44, 36, "#ad9d88");
   orb(c, 750, 443, 42, 33, "#fcedd1");
   orb(c, 750, 441, 35, 26, "#81bec5");
@@ -244,11 +281,11 @@ export function paintTownEffects(c: Ctx, t: number, nearby?: Place) {
   }
 }
 
-type Character = { at: Point; color: string; avatar?: Avatar; angle: number; moving: boolean; bike?: boolean; helmet?: boolean; light?: boolean };
+type Character = { at: Point; color: string; avatar?: Avatar; angle: number; moving: boolean; bike?: boolean; helmet?: boolean; light?: boolean; kite?: boolean; packageHeld?: boolean };
 const ANGLES = [-Math.PI / 2, 0, Math.PI / 2, Math.PI];
 
 export function person(c: Ctx, actor: Character, time: number) {
-  const { at, avatar, bike, helmet, light, moving, color } = actor;
+  const { at, avatar, bike, helmet, light, moving, color, kite, packageHeld } = actor;
   const t = time * (bike ? 17 : 12);
   const face = ANGLES.reduce((a, b) => Math.cos(b - actor.angle) > Math.cos(a - actor.angle) ? b : a);
   const side = Math.abs(Math.cos(face)) > .5;
@@ -258,6 +295,14 @@ export function person(c: Ctx, actor: Character, time: number) {
   c.save();
   c.translate(at.x, at.y);
   orb(c, 3, 1, bike ? 30 : 17, 7, "#344c4f53");
+  if (kite) {
+    const sway = Math.sin(time * 2.4) * 8;
+    const kx = 40 + sway, ky = -83 + sway / 3;
+    line(c, [10, -12, 21, -48, kx, ky + 12], "#7a503c", 1.4);
+    polygon(c, [kx, ky - 16, kx + 14, ky, kx, ky + 16, kx - 14, ky], "#4f453e");
+    polygon(c, [kx, ky - 13, kx + 11, ky, kx, ky + 13, kx - 11, ky], "#eb735b");
+    polygon(c, [kx, ky - 13, kx, ky + 13, kx - 11, ky], "#ffca62");
+  }
   if (light) {
     c.save();
     c.rotate(actor.angle);
@@ -305,6 +350,11 @@ export function person(c: Ctx, actor: Character, time: number) {
     orb(c, shift - 4, -33, 1.8, 2.4, "#342f41");
     if (!side) orb(c, shift + 4, -33, 1.8, 2.4, "#342f41");
     orb(c, shift, -28, 2.2, 1.4, "#6a4350");
+  }
+  if (packageHeld) {
+    box(c, 8, -20, 15, 13, 2, "#7b4b2f");
+    box(c, 9, -19, 13, 10, 1, "#dda862");
+    box(c, 14, -19, 3, 10, 1, "#ffe4a8");
   }
   if (helmet) {
     orb(c, 0, -41, 14.5, 6.2, "#e6b24c");

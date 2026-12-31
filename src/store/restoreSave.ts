@@ -5,7 +5,7 @@ import type { Order } from "../game/payment.ts";
 import type { GameState } from "../types/game.ts";
 
 function validOrder(order: Order | null | undefined): order is Order {
-  return !!order && typeof order.id === "string" && (order.product === "helmet" || order.product === "light") &&
+  return !!order && typeof order.id === "string" && (order.product === "helmet" || order.product === "light" || order.product === "bicycle") &&
     typeof order.practice === "boolean";
 }
 
@@ -38,6 +38,7 @@ export function restoreSave(value: unknown): GameState | null {
     equipped: Array.isArray(save.equipped) ? ids.filter(id => inventory[id] && save.equipped.includes(id)) : [],
     order: validOrder(save.order) ? save.order : null,
     receipt: validOrder(save.receipt) ? save.receipt : null,
+    delivery: save.delivery === "carrying" || save.delivery === "delivered" ? save.delivery : "available",
     paymentRuns: Number.isSafeInteger(save.paymentRuns) && save.paymentRuns >= 0 ? save.paymentRuns : 0,
   };
 }

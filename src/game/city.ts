@@ -15,7 +15,7 @@ export const PLACES: Place[] = [
   { id: "shopping", name: "فروشگاه", icon: "✦", color: "#508eae", x: 1183, y: 399, w: 223, h: 144 },
   { id: "security", name: "مرکز کارآگاهی", icon: "◆", color: "#6278ac", x: 100, y: 731, w: 210, h: 137 },
   { id: "savings", name: "ایستگاه دوچرخه", icon: "🚲", color: "#d58950", x: 437, y: 728, w: 221, h: 140 },
-  { id: "future", name: "کارگاه شهر", icon: "⚒", color: "#8d856e", x: 1197, y: 738, w: 210, h: 130 },
+  { id: "future", name: "کارگاه بادبادک", icon: "⚒", color: "#8d856e", x: 1197, y: 738, w: 210, h: 130 },
 ];
 
 export const NPCS = [

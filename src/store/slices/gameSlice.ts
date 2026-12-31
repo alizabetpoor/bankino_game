@@ -8,7 +8,7 @@ import type { Order } from "../../game/payment.ts";
 export const initialState: GameState = {
   version: 1, player: null, wallet: 0, savings: 0, xp: 0, completed: [], card: false,
   goalPurchased: false, transactions: [], securityAttempts: 0, position: SPAWN,
-  inventory: {}, equipped: [], order: null, receipt: null, paymentRuns: 0,
+  inventory: {}, equipped: [], order: null, receipt: null, paymentRuns: 0, delivery: "available",
 };
 
 const active = (state: GameState, id: MissionId) => !!state.player && MISSIONS[state.completed.length]?.id === id;
@@ -17,6 +17,18 @@ function complete(state: GameState, id: MissionId) {
   state.completed.push(id);
   state.xp += MISSIONS.find(m => m.id === id)!.xp;
 }
+
+const canBuyBike = (state: GameState) =>
+  state.completed.length === MISSIONS.length && !state.goalPurchased && state.savings >= GOAL_PRICE;
+
+function awardBike(state: GameState) {
+  state.savings -= GOAL_PRICE;
+  state.goalPurchased = true;
+  state.inventory.bicycle = 1;
+  state.transactions.push({ title: "خرید دوچرخه رؤیایی", amount: -GOAL_PRICE, account: "savings" });
+}
+
+export const DELIVERY_REWARD = 15;
 
 const gameSlice = createSlice({
   name: "game",
@@ -61,9 +73,13 @@ const gameSlice = createSlice({
       complete(state, "budget");
     },
     beginOrder(state, { payload }: PayloadAction<Order>) {
-      const product = PRODUCTS.find(p => p.id === payload.product);
-      if (!product || !state.player || !state.card || state.order || state.receipt?.id === payload.id) return;
-      if (payload.practice ? !state.completed.includes("shopping") : !active(state, "shopping") || state.wallet < product.price) return;
+      if (!state.player || !state.card || state.order || state.receipt?.id === payload.id) return;
+      if (payload.product === "bicycle") {
+        if (payload.practice || !canBuyBike(state)) return;
+      } else {
+        const product = PRODUCTS.find(p => p.id === payload.product);
+        if (!product || (payload.practice ? !state.completed.includes("shopping") : !active(state, "shopping") || state.wallet < product.price)) return;
+      }
       state.order = payload;
     },
     cancelOrder(state) { state.order = null; },
@@ -71,7 +87,10 @@ const gameSlice = createSlice({
       const order = state.order;
       if (!order || order.id !== payload || !state.card) return;
       const item = ITEMS[order.product];
-      if (!order.practice) {
+      if (order.product === "bicycle") {
+        if (!canBuyBike(state)) return;
+        awardBike(state);
+      } else if (!order.practice) {
         if (!active(state, "shopping") || state.wallet < item.purchasePrice) return;
         state.wallet -= item.purchasePrice;
         state.transactions.push({ title: item.id === "helmet" ? "کلاه ایمنی" : "چراغ دوچرخه", amount: -item.purchasePrice, account: "wallet" });
@@ -88,15 +107,23 @@ const gameSlice = createSlice({
       complete(state, "security");
     },
     claimGoal(state) {
-      if (state.goalPurchased || state.completed.length !== MISSIONS.length || state.savings < GOAL_PRICE) return;
-      state.savings -= GOAL_PRICE;
-      state.goalPurchased = true;
-      state.inventory.bicycle = 1;
-      state.transactions.push({ title: "خرید دوچرخه رؤیایی", amount: -GOAL_PRICE, account: "savings" });
+      if (canBuyBike(state)) awardBike(state);
+    },
+    takeDelivery(state) {
+      if (state.card && state.delivery === "available") state.delivery = "carrying";
+    },
+    deliverPackage(state) {
+      if (state.delivery !== "carrying") return;
+      state.delivery = "delivered";
+      state.wallet += DELIVERY_REWARD;
+      state.transactions.push({ title: "دستمزد تحویل بسته", amount: DELIVERY_REWARD, account: "wallet" });
+    },
+    craftKite(state) {
+      if (state.player && !state.inventory.kite) state.inventory.kite = 1;
     },
   },
 });
 
 export const { startGame, restoreGame, resetGame, savePosition, toggleItem, openAccount, runBusiness,
-  allocateBudget, beginOrder, cancelOrder, settleOrder, answerSecurity, claimGoal } = gameSlice.actions;
+  allocateBudget, beginOrder, cancelOrder, settleOrder, answerSecurity, claimGoal, takeDelivery, deliverPackage, craftKite } = gameSlice.actions;
 export default gameSlice.reducer;

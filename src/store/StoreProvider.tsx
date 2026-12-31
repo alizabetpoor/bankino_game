@@ -1,5 +1,6 @@
 "use client";
 import {useEffect,useState,type ReactNode} from "react";
+import BrandLogo from "@/components/game/BrandLogo";
 import {Provider} from "react-redux";
 import {makeStore} from "./store";
 import {restoreGame} from "./slices/gameSlice";
@@ -14,5 +15,5 @@ export default function StoreProvider({children}:{children:ReactNode}){
     queueMicrotask(()=>setReady(true));
     return unsubscribe;
   },[store]);
-  return <Provider store={store}>{ready?children:<div className="loading">در حال ورود به بانکینو…</div>}</Provider>;
+  return <Provider store={store}>{ready?children:<div className="loading"><BrandLogo size={116} />در حال ورود به بانکینو…</div>}</Provider>;
 }

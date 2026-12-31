@@ -204,8 +204,7 @@
 .backpack-scene > p:not(.notice), .backpack-scene > small { color: #fff9e9; }
 .backpack-scene > .notice { color: #283f24; }
 
-.chalkboard { padding: 14px; background: #215648; border: 7px ridge #bf804e; border-radius: 10px; color: var(--cream); text-align: center; }
-.chalkboard h3, .security-vault h3 { justify-content: center; font-size: 23px; }
+.security-vault h3 { justify-content: center; font-size: 23px; }
 .picture-options { display: flex; flex-wrap: wrap; gap: 7px; justify-content: center; margin-top: 8px; }
 .picture-options button { flex: 1 1 110px; }
 .workshop-table {

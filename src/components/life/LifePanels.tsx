@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { CircleDollarSign, Clock3, Coins, Hammer, MapPinned, Pause, Play, RotateCw, Sparkles, Target, X, Zap } from "lucide-react";
 import { JOBS, ASPIRATIONS, FURNITURE, GROCERIES_PRICE, NEEDS, WALLS, FLOORS, inGameHour, jobOpen, type Aspiration, type FurnitureId, type Furnishing, type JobId, type LifeState, type Need } from "@/game/life";
@@ -8,7 +9,7 @@ import { PLACES, WORLD, type PlaceId, type Point } from "@/game/city";
 import { paintTown } from "@/game/cityArt";
 import { orderId } from "@/game/payment";
 import { useAppDispatch, useAppSelector, useAppStore } from "@/store/hooks";
-import { beginOrder, buyFurniture, buyGroceries, chooseAspiration, decorateHome, finishShift, handOverLifeParcel, openAccount, sellFurniture, transferCoins, upgradeFurniture } from "@/store/slices/gameSlice";
+import { beginOrder, buyFurniture, buyGroceries, chooseAspiration, decorateHome, deliverPackage, finishShift, handOverLifeParcel, openAccount, sellFurniture, transferCoins, upgradeFurniture } from "@/store/slices/gameSlice";
 import type { Command } from "./LifeWorld";
 import JobWorkbench from "./JobWorkbench";
 
@@ -184,14 +185,28 @@ export function GoalPanel() {
   </section>;
 }
 
-export function DeliveryPanel({school,bakery}:{school:()=>void;bakery:()=>void}) {
-  const life=useAppSelector(s=>s.game.life),dispatch=useAppDispatch();
-  const [delivered,setDelivered]=useState(false);
+export function FinancialSchool({ bakery, close }: { bakery: () => void; close: () => void }) {
+  const store = useAppStore();
+  const { life, delivery } = useAppSelector(s => s.game);
+  const [reward, setReward] = useState(0);
+
+  function handOver(action: ReturnType<typeof handOverLifeParcel> | ReturnType<typeof deliverPackage>) {
+    const before = store.getState().game.wallet;
+    store.dispatch(action);
+    setReward(store.getState().game.wallet - before);
+  }
+
   return <section className="mission-content">
     <h2>مدرسه مالی</h2>
-    {life.parcel&&<button className="primary" onClick={()=>{dispatch(handOverLifeParcel());setDelivered(true);}}>تحویل بستهٔ کاری</button>}
-    {delivered&&<p className="notice">بسته رسید! {fa(JOBS.delivery.revenue)} سکه به کیف پولت اضافه شد.</p>}
-    <div className="life-inline"><button className="outline" onClick={school}>درس نیاز و خواسته</button><button className="outline" onClick={bakery}>کار نانوایی</button></div>
+    <p>روی نقشه، تمرین بانکی بعدی و نشان‌هات رو پیدا کن.</p>
+    <Link href="/learn" className="primary"><MapPinned size={18} aria-hidden="true" /> نقشه مدرسه مالی</Link>
+    {life.parcel && <button className="outline" onClick={() => handOver(handOverLifeParcel())}>تحویل بستهٔ کاری</button>}
+    {delivery === "carrying" && <button className="outline" onClick={() => handOver(deliverPackage())}>تحویل بستهٔ کارگاه</button>}
+    {reward > 0 && <p className="notice" role="status">بسته رسید! {fa(reward)} سکه به کیف پولت اضافه شد.</p>}
+    <div className="life-inline">
+      <button className="outline" onClick={bakery}>کار نانوایی</button>
+      <button className="outline" onClick={close}>بازگشت به شهر</button>
+    </div>
   </section>;
 }
 

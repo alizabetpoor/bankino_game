@@ -15,13 +15,13 @@ import Shop from "@/components/missions/Shop";
 import type { CityTarget } from "./City";
 import LifeWorld, { type Command, type Intent } from "@/components/life/LifeWorld";
 import { ACTIVITIES, dim, FURNITURE, GRID, OUTFITS, placementValid, type Furnishing, type FurnitureId, type JobId } from "@/game/life";
-import { BankLife, BuildPanel, DailyShop, DeliveryPanel, GoalPanel, JobPanel, LifeHUD, LifeMap, LifePhone } from "@/components/life/LifePanels";
+import { BankLife, BuildPanel, DailyShop, FinancialSchool, GoalPanel, JobPanel, LifeHUD, LifeMap, LifePhone } from "@/components/life/LifePanels";
 import { orderId } from "@/game/payment";
 import BrandLogo from "./BrandLogo";
 import MissionMap from "./MissionMap";
 import TownPreview from "./TownPreview";
 import BikeStation from "@/components/missions/BikeStation";
-import { School, Workshop } from "@/components/missions/SideActivities";
+import { Workshop } from "@/components/missions/SideActivities";
 import LearningJourney from "@/components/banking/LearningJourney";
 import { nextSkill, type Skill } from "@/game/learning";
 
@@ -169,6 +169,7 @@ function Town({ returnPlace }: { returnPlace?: ReturnPlace }) {
     if(intent.kind!=="place") return;
     const id=intent.id;
     if(id==="home") {dispatch(changeArea("home"));return;}
+    if(id==="school") {setPanel("school-life");return;}
     if(legacy) {setPanel({id,name:PLACES.find(place=>place.id===id)!.name});return;}
     if(id==="business") setPanel({job:"lemonade"});
     else if(id==="bank") setPanel(skill ? { lesson: skill } : "bank-life");
@@ -176,7 +177,6 @@ function Town({ returnPlace }: { returnPlace?: ReturnPlace }) {
     else if(id==="shopping") setPanel("daily-shop");
     else if((id==="savings" || id==="budget") && skill==="savings") setPanel({ lesson: skill });
     else if(id==="security" && skill==="security") setPanel({ lesson: skill });
-    else if(id==="school") setPanel("school-life");
     else {
       const p=PLACES.find(place=>place.id===id)!;
       setPanel({id:p.id,name:p.name});
@@ -293,10 +293,6 @@ function Town({ returnPlace }: { returnPlace?: ReturnPlace }) {
       return mission.id === "shopping" ? <Shop close={close} /> : <MissionPanel key={mission.id} id={mission.id} close={close} ledger={() => setPanel("ledger")} />;
     }
     if (target.id === "savings") return <BikeStation openInventory={() => setPanel("inventory")} />;
-    if (target.id === "school") return <>
-      <section className="mission-content"><h2>مدرسه مالی</h2><p>با کارت، حساب و خدمات بانکی تمرین کن و نشان مهارت بگیر.</p><Link href="/learn" className="primary">نقشه مدرسه مالی</Link></section>
-      <School close={close} />
-    </>;
     if (target.id === "future") return <>
       {skill === "loan" && <button className="outline" onClick={()=>setPanel({lesson:"loan"})}>تمرین بانکی: بررسی وام</button>}
       <Workshop travel={() => travel("school")} visitPark={() => travel("park")} /><button className="primary side-job-button" onClick={()=>setPanel({job:"delivery"})}>کار پیک شهر</button>
@@ -389,7 +385,7 @@ function Town({ returnPlace }: { returnPlace?: ReturnPlace }) {
         {panel === "goals" && <GoalPanel />}
         {(panel === "bank-life" || panel==="atm") && <BankLife express={panel==="atm"} ledger={()=>setPanel("ledger")} lesson={()=>setPanel({id:"bank",name:"بانک شهر"})}/>}
         {panel === "daily-shop" && <DailyShop oldShop={()=>setPanel({id:"shopping",name:"فروشگاه"})} job={()=>setPanel({job:"retail"})}/>}
-        {panel === "school-life" && <DeliveryPanel school={()=>setPanel({id:"school",name:"مدرسه مالی"})} bakery={()=>setPanel({job:"bakery"})}/>}
+        {panel === "school-life" && <FinancialSchool bakery={() => setPanel({ job: "bakery" })} close={close} />}
         {panel === "settings" && <section className="mission-content"><h2><Settings size={24} /> تنظیمات</h2>
           <button className="outline" onClick={() => setPanel("help")}><Flag size={18} /> سرگرمی‌ها و مأموریت‌های قدیمی</button>
           <button className="outline" onClick={() => setPanel("bank-life")}>بانک بازی قدیمی</button>

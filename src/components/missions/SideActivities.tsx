@@ -2,32 +2,10 @@
 
 import { useState } from "react";
 import { useAppDispatch, useAppSelector } from "@/store/hooks";
-import { craftKite, deliverPackage, DELIVERY_REWARD, takeDelivery } from "@/store/slices/gameSlice";
+import { craftKite, DELIVERY_REWARD, takeDelivery } from "@/store/slices/gameSlice";
 import { KiteWorkbench } from "./KiteWorkbench";
 
 const fa = (n: number) => n.toLocaleString("fa-IR");
-
-export function School({ close }: { close: () => void }) {
-  const { delivery } = useAppSelector(s => s.game);
-  const dispatch = useAppDispatch();
-  const [answer, setAnswer] = useState<"notebook" | "ice" | null>(null);
-  return <section className="mission-content school-scene">
-    <h2>مدرسه مالی</h2>
-    {delivery === "carrying" && <div className="notice">
-      <span>📦 این بسته برای کلاس ماست!</span><button className="primary" onClick={() => dispatch(deliverPackage())}>تحویل بسته</button>
-    </div>}
-    {delivery === "delivered" && <p className="notice">📦 بسته به مدرسه رسید.</p>}
-    <div className="chalkboard">
-      <h3>نیاز یا خواسته؟</h3><p>برای نوشتن تکلیف مدرسه، کدوم رو لازم داری؟</p>
-      <div className="picture-options">
-        <button className="primary" onClick={() => setAnswer("notebook")}><span aria-hidden="true">📒</span>دفتر</button>
-        <button className="primary" onClick={() => setAnswer("ice")}><span aria-hidden="true">🍦</span>بستنی</button>
-      </div>
-    </div>
-    {answer && <p role="status" className={answer === "notebook" ? "notice" : "notice warn"}>{answer === "notebook" ? "آره! دفتر برای نوشتن تکلیف لازمه." : "بستنی خوشمزه‌ست، ولی برای نوشتن تکلیف چی لازم داری؟"}</p>}
-    <button className="outline" onClick={close}>بازگشت به شهر</button>
-  </section>;
-}
 
 export function Workshop({ travel, visitPark }: { travel: () => void; visitPark?: () => void }) {
   const { delivery, inventory, card } = useAppSelector(s => s.game);
